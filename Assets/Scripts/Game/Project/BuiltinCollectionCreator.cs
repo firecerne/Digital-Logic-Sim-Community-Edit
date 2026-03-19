@@ -60,7 +60,8 @@ namespace DLS.Game
 					ChipType.DisplayRGB8BitColor,
 					ChipType.DisplayRGBTouch8BitColor,
 					ChipType.DisplayRGBTouch,
-					ChipType.DisplayLED
+					ChipType.DisplayLED,
+					ChipType.DisplayRGBLED
 				),
 				CreateChipCollection("MEMORY",
 					ChipType.Rom_256x16,
