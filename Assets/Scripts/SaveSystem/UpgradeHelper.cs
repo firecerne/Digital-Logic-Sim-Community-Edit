@@ -7,7 +7,6 @@ namespace DLS.SaveSystem
 {
 	public static class UpgradeHelper
 	{
-
 		public static void ApplyVersionChanges(ChipDescription[] customChips, ChipDescription[] builtinChips)
 		{
 			Main.Version defaultVersion = new(2, 0, 0);
@@ -51,7 +50,7 @@ namespace DLS.SaveSystem
 			Main.Version defaultModdedVersion = new(1, 0, 0);
 			Main.Version moddedVersion_1_1_0 = new(1, 1, 0); // Custom IN and OUTS version
 			Main.Version moddedVersion_1_1_1 = new(1, 1, 1); // New 16 and 32 bit pins
-			Main.Version moddedVersion_1_3_0 = new(1, 3, 0); // RGB LED
+			Main.Version moddedVersion_1_3_0 = new(1, 3, 0); // RGB LED, plus the setting for auto-starring new chips
 
 
 			bool canParseModdedVersion = Main.Version.TryParse(projectDescription.DLSVersion_LastSavedModdedVersion, out Main.Version projectVersion);
@@ -90,7 +89,12 @@ namespace DLS.SaveSystem
 					chipCollections.FirstOrDefault(collection => ChipDescription.NameMatch(collection.Name, "OTHER"));
 				changed |= addNewBuiltinChip(chipCollections, chipCollectionToAddTo, ChipType.DisplayLED_RGB);
 				changed |= addNewBuiltinChip(chipCollections, chipCollectionToAddTo, ChipType.DisplayLED_RGB_8Bit);
+
+				// Conserve original behavior (i.e. add new chips automatically to list of starred chips.)
+				projectDescription.Prefs_AddNewChipToStarredItems = true;
+				projectDescription.DLSVersion_LastSavedModdedVersion = moddedVersion_1_3_0.ToString();
 			}
+			projectDescription.DLSVersion_LastSavedModdedVersion = Main.DLSVersion_ModdedID.ToString();
 
 			return changed;
         }
