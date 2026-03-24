@@ -39,7 +39,9 @@ namespace DLS.SaveSystem
 				return ShortcutSettings.Default();
 
 			string shortcutsString = File.ReadAllText(SavePaths.ShortcutSettingsPath);
-			return Serializer.DeserializeShortcutSettings(shortcutsString);
+			ShortcutSettings shortcutSettings = Serializer.DeserializeShortcutSettings(shortcutsString);
+			UpgradeHelper.ApplyVersionChangesToShortcuts(ref shortcutSettings);
+			return shortcutSettings;
 		}
 
 		public static Project LoadProject(string projectName)
