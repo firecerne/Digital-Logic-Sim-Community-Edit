@@ -1,4 +1,3 @@
-using System;
 using DLS.Graphics;
 using DLS.Simulation;
 using Seb.Helpers;
