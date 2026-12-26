@@ -76,7 +76,8 @@ namespace DLS.SaveSystem
 			UpdateWireIndicesForDescriptionCreation(chip);
 
 			Vector2 size;
-			bool shouldBeCached = false;
+			// New chips cache by default; the player can turn it off per chip.
+			bool shouldBeCached = true;
 			if (isSaving)
 			{
 				var minChipSize = SubChipInstance.CalculateMinChipSize(inputPins, outputPins, name);

@@ -117,6 +117,14 @@ namespace DLS.SaveSystem
 
 		static void UpdateChipPreModded_1_3_0(ChipDescription chipDesc)
 		{
+			// ---- Caching is opt-out rather than forced below the auto threshold ----
+			// The flag used to be ignored for chips with few input bits, so a stored false on
+			// such a chip was never a choice the player could have made. Above the threshold
+			// the wheel existed, so a false there is a real preference and is left alone.
+			if (!chipDesc.ShouldBeCached
+				&& chipDesc.MeasurePinMetrics().TotalInputWidth <= ChipPinMetrics.MAX_NUM_INPUT_BITS_WHEN_AUTO_CACHING)
+				chipDesc.ShouldBeCached = true;
+
 			// ---- Fixed Caching ----
 			SavedDescriptionCachingCorrector.CorrectCachingAbility(chipDesc);
 		}
