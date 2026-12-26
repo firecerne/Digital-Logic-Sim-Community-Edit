@@ -7,15 +7,6 @@ namespace DLS.Simulation
 {
 	public class SimChip
 	{
-		// Constant for when the chip caching shouldn't happen -- simply because we lack type to store bigger values.
-		// If a chip has a bigger pin than this, it will not be cached.
-		public const int MAX_PIN_WIDTH_WHEN_CACHING = 16;
-
-		// Constants, for when a chip should be cached. If a chip is purely combinational and has at most AUTO_CACHING number of input bits, it will always be cached.
-		// Otherwise, a user can specifie a chip to be cached, if the chip is combinational and has at most USER_CACHING number of input bits.
-		// If a chip has more than USER_CACHING input bits, it will never be cached. (This is, because memory requirements grow exponentially with number of input bits.)
-		public const int MAX_NUM_INPUT_BITS_WHEN_AUTO_CACHING = 12;
-		public const int MAX_NUM_INPUT_BITS_WHEN_USER_CACHING = 24;
 		public readonly ChipType ChipType;
 		public readonly int ID;
 		public readonly string Name;
@@ -115,17 +106,11 @@ namespace DLS.Simulation
 			// We don't cache builtin chips.
 			if(ChipType != ChipType.Custom)
 				return false;
-			// Chips with more input pins than this constant only cache if the
-			// user requests that they do.
-			if(CalculateNumberOfInputBits() > MAX_NUM_INPUT_BITS_WHEN_AUTO_CACHING)
-				if(!shouldBeCached)
-					return false;
-			// Cached inputs and outputs are int32 types, and half the bits are
-			// used for the tri-state flag for each pin, therefore if any pin
-			// is wider than 16 bits, the cached results will be innacurate.
-			if(CalculateBiggestPinWidth() > MAX_PIN_WIDTH_WHEN_CACHING)
+			// This is the authority on the size limits: pin widths, total input bits (auto /
+			// user thresholds and the hard ceiling) and multiple sources into one output pin.
+			if(!MeasurePinMetrics().SatisfiesCachingLimits(shouldBeCached))
 				return false;
-			
+
 			return IsCombinational();
 		}
 
@@ -221,28 +206,29 @@ namespace DLS.Simulation
 			return true;
 		}
 
-		public int CalculateNumberOfInputBits()
+		/// Gathers this chip's pins for the shared cacheability measurement. A SimPin knows
+		/// its own width, direction and (already counted) input connections, so nothing has
+		/// to be derived from the description here.
+		public ChipPinMetrics MeasurePinMetrics()
 		{
-			int numberOfBits = 0;
-			foreach (SimPin pin in InputPins)
+			Span<PinSample> samples = stackalloc PinSample[InputPins.Length + OutputPins.Length];
+
+			for (int i = 0; i < InputPins.Length; i++)
 			{
-				numberOfBits += pin.State.size;
+				SimPin pin = InputPins[i];
+				samples[i] = new PinSample(pin.State.size, true, 0);
 			}
-			return numberOfBits;
+
+			for (int i = 0; i < OutputPins.Length; i++)
+			{
+				SimPin pin = OutputPins[i];
+				samples[InputPins.Length + i] = new PinSample(pin.State.size, false, pin.numInputConnections);
+			}
+
+			return ChipPinMetrics.Measure(samples);
 		}
 
-		public int CalculateBiggestPinWidth()
-		{
-			int biggestPinWidth = 0;
-			foreach(SimPin pin in InputPins.Concat(OutputPins))
-			{
-				if(pin.State.size > biggestPinWidth)
-				{
-					biggestPinWidth = pin.State.size;
-				}
-			}
-			return biggestPinWidth;
-		}
+		public int CalculateNumberOfInputBits() => MeasurePinMetrics().TotalInputWidth;
     
 		public void ResetReceivedFlagsOnThisChipsPins()
 		{
