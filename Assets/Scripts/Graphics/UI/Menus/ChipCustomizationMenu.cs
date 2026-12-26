@@ -130,12 +130,7 @@ namespace DLS.Graphics
 			if (chip.IsCombinational())
 			{
 				int numberOfInputBits = chip.CalculateNumberOfInputBits();
-				if (numberOfInputBits <= ChipPinMetrics.MAX_NUM_INPUT_BITS_WHEN_AUTO_CACHING)
-				{
-					UI.DrawText("This chip is being cached.", UIThemeLibrary.DefaultFont,
-						UIThemeLibrary.FontSizeSmall, NextPos(), Anchor.TopLeft, Color.white);
-				}
-				else if (numberOfInputBits <= ChipPinMetrics.MAX_NUM_INPUT_BITS_WHEN_USER_CACHING)
+				if (numberOfInputBits <= ChipPinMetrics.MAX_NUM_INPUT_BITS_WHEN_USER_CACHING)
 				{
 					int shouldBeCachedNum = UI.WheelSelector(ID_CachingOptions, cachingOptions, NextPos(),
 						new Vector2(pw, DrawSettings.ButtonHeight), theme.OptionsWheel, Anchor.TopLeft);

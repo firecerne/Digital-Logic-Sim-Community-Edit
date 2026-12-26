@@ -35,9 +35,12 @@ namespace DLS.Description
 		// and outputs as int32, and half of each is used for the tri-state flags.
 		public const int MAX_PIN_WIDTH_WHEN_CACHING = 16;
 
-		// A purely combinational chip with at most AUTO_CACHING input bits is always cached.
-		// Above that the user can opt in, up to USER_CACHING input bits. Beyond USER_CACHING
-		// it is never cached, because cache memory grows exponentially with the input bits.
+		// Caching is opt-out: a chip is cached when the player leaves the setting on, up to
+		// USER_CACHING input bits. Beyond USER_CACHING it is never cached, because cache
+		// memory grows exponentially with the input bits.
+		// AUTO_CACHING no longer gates anything: it marks the threshold below which caching
+		// used to be forced, which the 1.3.0 migration uses to tell a stored `false` that
+		// was never a choice apart from one that was.
 		public const int MAX_NUM_INPUT_BITS_WHEN_AUTO_CACHING = 12;
 		public const int MAX_NUM_INPUT_BITS_WHEN_USER_CACHING = 24;
 
@@ -91,16 +94,16 @@ namespace DLS.Description
 		}
 
 		/// <summary>
-		/// True when these measurements stay within the limits that make caching sound.
-		/// <paramref name="userOptedIn"/> allows a chip past the automatic input-bit
-		/// threshold; it never lifts the hard limits.
+		/// True when these measurements stay within the limits that make caching sound and
+		/// caching is enabled for this chip. <paramref name="userOptedIn"/> is the chip's
+		/// caching setting: it never lifts the hard limits.
 		/// </summary>
 		public bool SatisfiesCachingLimits(bool userOptedIn)
 		{
 			if (LargestPinWidth > MAX_PIN_WIDTH_WHEN_CACHING) return false;
 			if (MostOutputPinConnections > 1) return false;
 			if (TotalInputWidth > MAX_NUM_INPUT_BITS_WHEN_USER_CACHING) return false;
-			return TotalInputWidth <= MAX_NUM_INPUT_BITS_WHEN_AUTO_CACHING || userOptedIn;
+			return userOptedIn;
 		}
 	}
 }
