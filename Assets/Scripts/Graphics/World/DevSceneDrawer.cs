@@ -1280,7 +1280,6 @@ namespace DLS.Graphics
 		/// Should an indicator of the input/ output direction of the given pin be drawn?
 		/// </summary>
 		/// <returns>False if pin is <see cref="DevPinInstance"/>, or the indicator mode doesn't match</returns>
-		/// <exception cref="NotImplementedException"></exception>
 		static bool ShouldDrawIndicator(PinInstance pin, bool mouseOverPin)
 		{
 			if (pin.parent is not SubChipInstance) return false;
@@ -1298,8 +1297,31 @@ namespace DLS.Graphics
 					!IsConnected(pin),
 				4 => // "Always"
 					true,
-				_ => throw new NotImplementedException($"Pin indicator mode {pinIndicatorMode} is not implemented.")
+				_ => CorrectInvalidIndicatorMode(pinIndicatorMode)
 			};
+		}
+
+		/// <summary>
+		/// Falls back to the default indicator mode when the project setting is out of range
+		/// (for example a hand-edited or otherwise corrupted save), and persists the correction.
+		/// </summary>
+		/// <returns>False, so no indicator is drawn this frame.</returns>
+		static bool CorrectInvalidIndicatorMode(int invalidMode)
+		{
+			Project project = Project.ActiveProject;
+			Debug.LogWarning($"Invalid pin indicator mode ({invalidMode}): resetting to 0 (Never).");
+			project.description.Perfs_PinIndicators = 0;
+
+			try
+			{
+				project.SaveCurrentProjectDescription();
+			}
+			catch (Exception e)
+			{
+				Debug.LogError(e);
+			}
+
+			return false;
 		}
 
 		public static void DrawGrid(Color gridCol)

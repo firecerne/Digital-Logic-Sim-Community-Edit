@@ -453,13 +453,15 @@ namespace DLS.Graphics
 
 	        isPinPositionValid = !DoesPinOverlap(selectedPin, out PinInstance overlappedPin);
 
-	        //makes pins red if too close
+	        // Marker on the pin that's in the way, using the same invalid-placement colour as moved elements
 	        if (!isPinPositionValid)
 	        {
 		        Vector2 pinPos = overlappedPin.GetWorldPos();
+		        Color overlapCol = ActiveTheme.SelectionBoxInvalidCol;
+
 		        if (overlappedPin.bitCount == PinBitCount.Bit1)
 		        {
-			        Draw.Quad(pinPos, PinRadius * 2.4f * Vector2.one, Color.red);
+			        Draw.Quad(pinPos, PinRadius * 2.4f * Vector2.one, overlapCol);
 		        }
 		        else
 		        {
@@ -470,7 +472,7 @@ namespace DLS.Graphics
 				        ? new Vector2(overlappedPinHeight, pinWidth)  // horizontal pin
 				        : new Vector2(pinWidth, overlappedPinHeight); // vertical pin
 
-			        Draw.Quad(pinPos, pinSize * 1.2f, Color.red);
+			        Draw.Quad(pinPos, pinSize * 1.2f, overlapCol);
 		        }
 	        }
 
