@@ -39,19 +39,30 @@ namespace DLS.Game
 
 		public static void Update()
 		{
-			if (UIDrawer.ActiveMenu != UIDrawer.MenuType.MainMenu)
+			FramePacing.Update();
+
+			bool mainMenuActive = UIDrawer.ActiveMenu == UIDrawer.MenuType.MainMenu;
+
+			if (!mainMenuActive)
 			{
 				CameraController.Update();
 				ActiveProject.Update();
-
-				InteractionState.ClearFrame();
-				WorldDrawer.DrawWorld(ActiveProject);
 			}
 
-			UIDrawer.Draw();
+			// On-demand rendering: shapes may only be submitted on frames that Unity is going to present
+			if (FramePacing.ShouldSubmitDraws)
+			{
+				if (!mainMenuActive)
+				{
+					InteractionState.ClearFrame();
+					WorldDrawer.DrawWorld(ActiveProject);
+				}
+
+				UIDrawer.Draw();
+				FpsDisplay.UpdateAndDraw();
+			}
 
 			HandleGlobalInput();
-			FpsDisplay.UpdateAndDraw();
 		}
 
 

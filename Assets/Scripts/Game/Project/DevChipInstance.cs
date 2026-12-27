@@ -423,6 +423,26 @@ namespace DLS.Game
 			return false;
 		}
 
+		// Compares two pin states, including the >32-bit representation. Used to tell the renderer whether anything on
+		// screen actually changed (so idle frames can be skipped).
+		static bool PinStateDiffers(PinStateValue stateOld, PinStateValue stateNew)
+		{
+			if (stateOld.BigValues != null || stateNew.BigValues != null)
+			{
+				if (stateOld.BigValues == null || stateNew.BigValues == null) return true;
+				if (stateOld.BigValues.Length != stateNew.BigValues.Length) return true;
+
+				for (int i = 0; i < stateOld.BigValues.Length; i++)
+				{
+					if (stateOld.BigValues[i] != stateNew.BigValues[i]) return true;
+				}
+
+				return false;
+			}
+
+			return stateOld.a != stateNew.a || stateOld.b.Data != stateNew.b.Data;
+		}
+
 		// Update the currently viewed chip from the state of the corresponding simChip.
 		// Optionally don't set input pins since player controls these (at least when editing a chip, rather than viewing it)
 		public void UpdateStateFromSim(SimChip simChip, bool updateInputPins)
@@ -436,12 +456,16 @@ namespace DLS.Game
 						if (devPin.IsInputPin && !updateInputPins) continue;
 
 						SimPin simPin = simChip.GetSimPinFromAddress(devPin.Pin.Address);
+						if (PinStateDiffers(devPin.Pin.State, simPin.State))
+							FramePacing.MarkVisualDirty();
 						devPin.Pin.State = simPin.State;
 
 						if (devPin.IsInputPin || simPin.latestSourceID == -1) continue;
 
 						// Output pins get colour from whichever pin they last received a signal
 						PinInstance colSource = TryFindPinFromSimPinSource(simChip, simPin);
+						if (devPin.Pin.Colour != colSource.Colour)
+							FramePacing.MarkVisualDirty();
 						devPin.Pin.Colour = colSource.Colour;
 					}
 					// -- Subchip --
@@ -451,6 +475,8 @@ namespace DLS.Game
 						foreach (PinInstance subChipOutputPin in subChip.OutputPins)
 						{
 							SimPin simPin = simChip.GetSimPinFromAddress(subChipOutputPin.Address);
+							if (PinStateDiffers(subChipOutputPin.State, simPin.State))
+								FramePacing.MarkVisualDirty();
 							subChipOutputPin.State = simPin.State;
 
 							// If is bus, copy colour from the input source
@@ -459,6 +485,8 @@ namespace DLS.Game
 								SimPin simInputPin = simChip.GetSimPinFromAddress(subChip.InputPins[0].Address);
 								if (simInputPin.latestSourceID == -1) continue;
 								PinInstance colSource = TryFindPinFromSimPinSource(simChip, simInputPin);
+								if (subChipOutputPin.Colour != colSource.Colour)
+									FramePacing.MarkVisualDirty();
 								subChipOutputPin.Colour = colSource.Colour;
 							}
 						}
