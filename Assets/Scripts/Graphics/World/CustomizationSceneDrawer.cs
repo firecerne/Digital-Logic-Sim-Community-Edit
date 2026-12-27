@@ -25,11 +25,11 @@ namespace DLS.Graphics
 		static Vector2 displayPosInitial;
 		static float displayScaleInitial;
 		
-        public static PinInstance selectedPin;
-        public static bool isDraggingPin;
+        static PinInstance selectedPin;
+        static bool isDraggingPin;
         private static float lastValidOffset;
         private static int lastValidFace;
-        public static bool isPinPositionValid;
+        static bool isPinPositionValid;
         static readonly float minPinSpacing = 0.025f;
 
         static SubChipInstance CustomizeChip => ChipSaveMenu.ActiveCustomizeChip;
@@ -405,7 +405,7 @@ namespace DLS.Graphics
 		        }
 	        }
 
-	        if (!isDraggingPin || selectedPin.parent is not SubChipInstance chip) return;
+	        if (!isDraggingPin || selectedPin?.parent is not SubChipInstance chip) return;
 	        
 	        Vector2 mouseWorld = InputHelper.MousePosWorld;
 	        Vector2 chipCenter = chip.Position;
@@ -506,6 +506,10 @@ namespace DLS.Graphics
 		{
 			SelectedDisplay = null;
 			displayInteractState = DisplayInteractState.None;
+			// Abandon any in-progress pin drag: e.g. a mouse-up that happened over the UI never ended it
+			selectedPin = null;
+			isDraggingPin = false;
+			isPinPositionValid = true;
 		}
 
 		static bool DoesPinOverlap(PinInstance pin, out PinInstance overlappedPin)

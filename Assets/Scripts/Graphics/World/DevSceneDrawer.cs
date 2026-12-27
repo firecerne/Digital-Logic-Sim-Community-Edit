@@ -1201,10 +1201,6 @@ namespace DLS.Graphics
             Vector2 pinPos = pin.GetWorldPos();
 
             Vector2 dir = pin.FacingDir;
-            if (pin.parent is DevPinInstance)
-            {
-	            dir = pin.IsSourcePin ? Vector2.right : Vector2.left;
-            }
             bool isHorizontal = dir == Vector2.up || dir == Vector2.down;
             float pinWidth = PinRadius * 2 * 0.95f;
             float pinHeight = SubChipInstance.PinHeightFromBitCount(pin.bitCount);
