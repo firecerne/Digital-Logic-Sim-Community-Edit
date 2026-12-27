@@ -16,6 +16,11 @@ namespace DLS.Game
 		public static readonly Version DLSVersion_ModdedID = new(1, 2, 1);
 		public const string LastUpdatedString = "5 May 2025";
 		public const string LastUpdatedModdedString = "7 February 2026";
+
+		// Ceiling for the application frame rate. The on-demand renderer skips presenting frames when nothing has
+		// changed, but a busy simulation can dirty the frame far faster than this, so the loop itself needs a cap.
+		// TODO: expose this as a user setting (AppSettings) before merging.
+		public const int MaxFrameRate = 60;
 		public static AppSettings ActiveAppSettings;
 		public static ShortcutSettings ActiveShortcutSettings;
 
@@ -46,6 +51,7 @@ namespace DLS.Game
 			UIDrawer.Draw();
 
 			HandleGlobalInput();
+			FpsDisplay.UpdateAndDraw();
 		}
 
 
@@ -59,6 +65,7 @@ namespace DLS.Game
 			int height = newSettings.fullscreenMode is FullScreenMode.Windowed ? newSettings.ResolutionY : FullScreenResolution.y;
 			Screen.SetResolution(width, height, newSettings.fullscreenMode);
 			QualitySettings.vSyncCount = newSettings.VSyncEnabled ? 1 : 0;
+			Application.targetFrameRate = MaxFrameRate;
 		}
 
 		public static void SaveAndApplyShortcutSettings(ShortcutSettings shortcutSettings)
