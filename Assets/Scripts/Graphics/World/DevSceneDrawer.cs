@@ -1211,7 +1211,9 @@ namespace DLS.Graphics
             Vector2 pinSize = isHorizontal ? new Vector2(pinHeight, pinWidth) : new Vector2(pinWidth, pinHeight);
 
             // Determine direction for selection offset (used for mouse interaction)
-            Vector2 pinSelectionBoundsPos = pinPos - dir * 0.02f;
+            // Only offset left/right faces: on top/bottom faces the bounds have to stay centred on the
+            // drawn quad, otherwise the outer edge of the pin no longer registers the mouse.
+            Vector2 pinSelectionBoundsPos = isHorizontal ? pinPos : pinPos - dir * 0.02f;
             bool mouseOverPin = !InteractionState.MouseIsOverUI &&
                                 InputHelper.MouseInsideBounds_World(pinSelectionBoundsPos, pinSize);
             if (mouseOverPin)
