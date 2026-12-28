@@ -61,6 +61,10 @@ namespace Seb.Vis
 				cmd.name = cmdBufferName;
 			}
 
+			// On-demand rendering skips submitting on frames it doesn't present. If nothing was submitted, keep the
+			// previous frame's commands rather than presenting an empty frame (which clears to the camera background).
+			if (layers.Count == 0) return;
+
 			cmd.Clear();
 
 			for (int i = 0; i < layers.Count; i++)
