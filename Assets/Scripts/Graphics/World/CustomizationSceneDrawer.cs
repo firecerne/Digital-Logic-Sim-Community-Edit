@@ -112,7 +112,7 @@ namespace DLS.Graphics
 
 			if (!Project.ActiveProject.ShouldSnapToGrid)
 			{
-				SelectedDisplay.Desc.Scale = targetScale;
+				SelectedDisplay.Scale = targetScale;
 			}
 
 
@@ -127,7 +127,7 @@ namespace DLS.Graphics
 				float snappedWidth = GridHelper.SnapToGrid(scaledWidth);
 				float snappedScale = snappedWidth / unscaledWidth;
 
-				SelectedDisplay.Desc.Scale = snappedScale;
+				SelectedDisplay.Scale = snappedScale;
 			}
 
 			// Exit (confirm/cancel)
@@ -135,8 +135,8 @@ namespace DLS.Graphics
 
 			if (cancel)
 			{
-				SelectedDisplay.Desc.Position = displayPosInitial;
-				SelectedDisplay.Desc.Scale = displayScaleInitial;
+				SelectedDisplay.Position = displayPosInitial;
+				SelectedDisplay.Scale = displayScaleInitial;
 				CustomizeChip.Displays.Add(SelectedDisplay);
 				SelectedDisplay = null;
 				displayInteractState = DisplayInteractState.None;
@@ -161,7 +161,7 @@ namespace DLS.Graphics
 
 			if (!Project.ActiveProject.ShouldSnapToGrid)
 			{
-				SelectedDisplay.Desc.Position = targetPos;
+				SelectedDisplay.Position = targetPos;
 			}
 
 			Bounds2D bounds = DevSceneDrawer.DrawDisplayWithBackground(SelectedDisplay, Vector2.zero, ChipSaveMenu.ActiveCustomizeChip);
@@ -171,7 +171,7 @@ namespace DLS.Graphics
 			{
 				Vector2 snapPointOffset = bounds.TopLeft - bounds.Centre;
 				Vector2 snap = GridHelper.SnapMovingElementToGrid(targetPos, snapPointOffset, true, true);
-				SelectedDisplay.Desc.Position = snap;
+				SelectedDisplay.Position = snap;
 			}
 
 			bool cancelMovement = KeyboardShortcuts.CancelShortcutTriggered() || InputHelper.IsMouseDownThisFrame(MouseButton.Right);
@@ -179,7 +179,7 @@ namespace DLS.Graphics
 
 			if (cancelMovement || delete)
 			{
-				SelectedDisplay.Desc.Position = displayPosInitial;
+				SelectedDisplay.Position = displayPosInitial;
 				if (!delete && displayInteractState == DisplayInteractState.Moving) CustomizeChip.Displays.Add(SelectedDisplay);
 				SelectedDisplay = null;
 				displayInteractState = DisplayInteractState.None;

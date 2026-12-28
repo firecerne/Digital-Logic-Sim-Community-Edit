@@ -27,7 +27,19 @@ namespace DLS.Game
 		public int drawOrder;
 
 		// An offset to be applied to all wire points (this is used when a wire is being moved, but the move has not yet been confirmed)
-		public Vector2 MoveOffset;
+		// Change-detecting so that wires following the mouse always trigger a redraw.
+		public Vector2 MoveOffset
+		{
+			get => moveOffset;
+			set
+			{
+				if (moveOffset == value) return;
+				moveOffset = value;
+				FramePacing.MarkVisualDirty();
+			}
+		}
+
+		Vector2 moveOffset;
 
 		// For wires that connect to/from another wire, this is the original connection point (plus move offsets)
 		// This allows the wire to keep its connection as close to this original point as possible when things are moved around.
@@ -201,7 +213,12 @@ namespace DLS.Game
 				originalWireConnectionPoint = bestPoint;
 			}
 
+			// Note: still update the connection info above even when the point itself hasn't moved, since the wire it's
+			// connected to may have moved.
+			if (WirePoints[i] == p) return;
+
 			WirePoints[i] = p;
+			FramePacing.MarkVisualDirty();
 		}
 
 		public void SetWirePointWithSnapping(Vector2 p, int i, Vector2 straightLineRefPoint)
