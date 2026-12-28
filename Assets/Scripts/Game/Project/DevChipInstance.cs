@@ -490,6 +490,10 @@ namespace DLS.Game
 								subChipOutputPin.Colour = colSource.Colour;
 							}
 						}
+
+						// Displays (LEDs, screens, switches etc.) aren't pins, so their state has to be compared separately
+						if (subChip.Displays.Count > 0 && DisplayStateDiffers(subChip, simChip))
+							FramePacing.MarkVisualDirty();
 					}
 				}
 			}
@@ -501,6 +505,23 @@ namespace DLS.Game
 					Debug.Log("Ignoring exception when updating display from sim state: " + e.Message + "\nStack Trace: " + e.StackTrace);
 				}
 			}
+		}
+
+		static bool DisplayStateDiffers(SubChipInstance subChip, SimChip simChip)
+		{
+			// A display draws from the sim chip of the subchip it belongs to (null if the subchip isn't placed in the sim yet)
+			(bool success, SimChip subChipSimChip) = simChip.TryGetSubChipFromID(subChip.ID);
+			SimChip sim = success ? subChipSimChip : null;
+
+			bool differs = false;
+
+			foreach (DisplayInstance display in subChip.Displays)
+			{
+				// Note: no short-circuiting, so that every display records the state it was last drawn from
+				differs |= display.StateDiffers(sim);
+			}
+
+			return differs;
 		}
 
 		PinInstance TryFindPinFromSimPinSource(SimChip simChip, SimPin simPin)

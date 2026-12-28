@@ -106,7 +106,20 @@ namespace DLS.Game
 		public int LinkedBusPairID => IsBus ? (int)InternalData[0] : -1;
 		public bool BusIsFlipped => IsBus && InternalData.Length > 1 && InternalData[1] == 1;
 		public Vector2 Size => ChipType == ChipType.Key ? InstanceSize : Description.Size;
-		public Vector2 Position { get; set; }
+
+		// Change-detecting so that moving elements (placing, duplicating, dragging) always triggers a redraw.
+		public Vector2 Position
+		{
+			get => position;
+			set
+			{
+				if (position == value) return;
+				position = value;
+				FramePacing.MarkVisualDirty();
+			}
+		}
+
+		Vector2 position;
 
 		public Vector2 MoveStartPosition { get; set; }
 		public Vector2 StraightLineReferencePoint { get; set; }

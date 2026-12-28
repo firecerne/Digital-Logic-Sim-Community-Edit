@@ -58,7 +58,19 @@ namespace DLS.Game
 		}
 
 
-		public Vector2 Position { get; set; }
+		// Change-detecting so that moving elements (placing, duplicating, dragging) always triggers a redraw.
+		public Vector2 Position
+		{
+			get => position;
+			set
+			{
+				if (position == value) return;
+				position = value;
+				FramePacing.MarkVisualDirty();
+			}
+		}
+
+		Vector2 position;
 		public Vector2 MoveStartPosition { get; set; }
 		public Vector2 StraightLineReferencePoint { get; set; }
 		public int ID { get; }
