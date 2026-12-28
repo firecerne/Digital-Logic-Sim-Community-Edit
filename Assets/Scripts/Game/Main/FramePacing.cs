@@ -35,12 +35,19 @@ namespace DLS.Game
 
 		/// <summary>True when Unity is going to present this frame, and therefore when draw calls must be submitted.</summary>
 		/// <remarks>
-		/// Drawing on a frame that isn't presented leaves shapes queued up for the next one, so submission and
-		/// presentation have to be gated on exactly the same condition.
+		/// Submission and presentation have to be gated on the same condition: shapes submitted on a frame that isn't
+		/// presented are discarded by the drawer's per-frame reset, leaving an empty command buffer behind. In practice
+		/// the two can still disagree on interval transitions, which <see cref="Seb.Vis.DrawManager"/> handles by keeping
+		/// the previous frame's commands when nothing was submitted.
 		/// </remarks>
 		public static bool ShouldSubmitDraws => OnDemandRendering.willCurrentFrameRender;
 
-		/// <summary>Decides whether this frame renders. Call once per frame, before drawing.</summary>
+		/// <summary>Applies the render interval for the next frame. Call once per frame, after drawing.</summary>
+		/// <remarks>
+		/// The interval is set for the frame *after* the one being decided so that <see cref="OnDemandRendering.willCurrentFrameRender"/>
+		/// is read on a frame whose interval Unity already had when it made its own decision. Changing the interval before
+		/// reading the flag lets the two disagree on interval transitions, which presents a frame with nothing submitted.
+		/// </remarks>
 		public static void Update()
 		{
 			bool visualStateChanged = Interlocked.Exchange(ref visualDirty, 0) != 0;

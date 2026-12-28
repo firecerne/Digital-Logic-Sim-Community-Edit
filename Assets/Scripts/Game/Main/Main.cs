@@ -39,8 +39,6 @@ namespace DLS.Game
 
 		public static void Update()
 		{
-			FramePacing.Update();
-
 			bool mainMenuActive = UIDrawer.ActiveMenu == UIDrawer.MenuType.MainMenu;
 
 			if (!mainMenuActive)
@@ -63,6 +61,9 @@ namespace DLS.Game
 			}
 
 			HandleGlobalInput();
+
+			// Applied at the end of the frame so the interval is already in place before the next frame is decided
+			FramePacing.Update();
 		}
 
 

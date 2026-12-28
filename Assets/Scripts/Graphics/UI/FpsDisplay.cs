@@ -17,19 +17,27 @@ namespace DLS.Graphics
 		const float padding = 14;
 
 		static int frameCount;
-		static float elapsedTime;
+		static float windowStartTime;
 		static float fps;
 
 		public static void UpdateAndDraw()
 		{
-			frameCount++;
-			elapsedTime += Time.unscaledDeltaTime;
+			// Measured against the wall clock rather than summing frame deltas: this is only called on frames that are
+			// actually presented, and a skipped frame's delta time is the length of the loop frame, not the time since
+			// the last presentation.
+			float now = Time.unscaledTime;
 
-			if (elapsedTime >= sampleInterval)
+			if (windowStartTime == 0)
+				windowStartTime = now;
+
+			frameCount++;
+			float windowDuration = now - windowStartTime;
+
+			if (windowDuration >= sampleInterval)
 			{
-				fps = frameCount / elapsedTime;
+				fps = frameCount / windowDuration;
 				frameCount = 0;
-				elapsedTime = 0;
+				windowStartTime = now;
 			}
 
 			string label = $"FPS {fps:0.#}";
