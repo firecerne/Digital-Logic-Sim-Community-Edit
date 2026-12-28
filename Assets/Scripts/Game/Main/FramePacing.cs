@@ -1,5 +1,6 @@
 using System.Threading;
 using DLS.Simulation;
+using Seb.Helpers;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -53,13 +54,20 @@ namespace DLS.Game
 		public static bool ShouldSubmitDraws => OnDemandRendering.willCurrentFrameRender;
 
 		/// <summary>Applies the render interval for the next frame. Call once per frame, after drawing.</summary>
+		/// <param name="drewThisFrame">Whether the frame that just finished was drawn.</param>
 		/// <remarks>
 		/// The interval is set for the frame *after* the one being decided so that <see cref="OnDemandRendering.willCurrentFrameRender"/>
 		/// is read on a frame whose interval Unity already had when it made its own decision. Changing the interval before
 		/// reading the flag lets the two disagree on interval transitions, which presents a frame with nothing submitted.
 		/// </remarks>
-		public static void Update()
+		public static void Update(bool drewThisFrame)
 		{
+			// Skipped frames don't evaluate any UI, so edge-triggered input happening on them would be lost. Record it here
+			// for replay on the next drawn frame.
+			if (drewThisFrame)
+				InputHelper.ClearLatchedEdges();
+			else
+				InputHelper.CaptureLatchedEdges();
 			bool visualStateChanged = Interlocked.Exchange(ref visualDirty, 0) != 0;
 			bool heldInput = HasHeldInput(); // keys, mouse buttons, scroll, touch
 			bool mouseMoved = MouseHasMovedThisFrame();

@@ -5,6 +5,7 @@ using System.Linq;
 using DLS.Description;
 using DLS.Graphics;
 using DLS.SaveSystem;
+using Seb.Helpers;
 using UnityEngine;
 
 namespace DLS.Game
@@ -48,22 +49,34 @@ namespace DLS.Game
 			}
 
 			// On-demand rendering: shapes may only be submitted on frames that Unity is going to present
-			if (FramePacing.ShouldSubmitDraws)
-			{
-				if (!mainMenuActive)
-				{
-					InteractionState.ClearFrame();
-					WorldDrawer.DrawWorld(ActiveProject);
-				}
+			bool shouldDrawThisFrame = FramePacing.ShouldSubmitDraws;
 
-				UIDrawer.Draw();
-				FpsDisplay.UpdateAndDraw();
+			if (shouldDrawThisFrame)
+			{
+				// Interaction is evaluated while drawing, so let it act on presses/releases that happened on skipped frames
+				InputHelper.BeginLatchedEdgeScope();
+				
+				try
+				{
+					if (!mainMenuActive)
+					{
+						InteractionState.ClearFrame();
+						WorldDrawer.DrawWorld(ActiveProject);
+					}
+
+					UIDrawer.Draw();
+					FpsDisplay.UpdateAndDraw();
+				}finally
+				{
+					InputHelper.EndLatchedEdgeScope();
+				}
+				
 			}
 
 			HandleGlobalInput();
 
 			// Applied at the end of the frame so the interval is already in place before the next frame is decided
-			FramePacing.Update();
+			FramePacing.Update(shouldDrawThisFrame);
 		}
 
 
