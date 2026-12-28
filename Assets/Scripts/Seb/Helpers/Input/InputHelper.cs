@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Seb.Helpers.InputHandling;
 using Seb.Types;
 using UnityEngine;
@@ -23,8 +24,21 @@ namespace Seb.Helpers
 		static int rightMouseDownConsumeFrame = -1;
 		static int middleMouseDownConsumeFrame = -1;
 		public static Vector2 MousePos => InputSource.MousePosition; // Screen-space mouse position
-		public static string InputStringThisFrame => InputSource.InputString;
-		public static bool AnyKeyOrMouseDownThisFrame => InputSource.AnyKeyOrMouseDownThisFrame;
+		public static string InputStringThisFrame
+		{
+			get
+			{
+				string inputThisFrame = InputSource.InputString;
+				if (!latchedScopeActive || latchedInputString.Length == 0) return inputThisFrame;
+
+				// Typed characters from skipped frames come before this frame's own
+				string latchedInput = latchedInputString.ToString();
+				latchedInputString.Clear();
+				return string.IsNullOrEmpty(inputThisFrame) ? latchedInput : latchedInput + inputThisFrame;
+			}
+		}
+
+		public static bool AnyKeyOrMouseDownThisFrame => InputSource.AnyKeyOrMouseDownThisFrame || (latchedScopeActive && latchedAnyKeyDown);
 		public static bool AnyKeyOrMouseHeldThisFrame => InputSource.AnyKeyOrMouseHeldThisFrame;
 		public static Vector2 MouseScrollDelta => InputSource.MouseScrollDelta;
 		public static bool LockMode = false; // So we can lock the game in place for good wiring testing (users)
@@ -249,9 +263,65 @@ namespace Seb.Helpers
 			return KeyCode.None;
 		}
 
-		public static bool IsKeyDownThisFrame(KeyCode key) => InputSource.IsKeyDownThisFrame(key);
+		public static bool IsKeyDownThisFrame(KeyCode key) => InputSource.IsKeyDownThisFrame(key) || (latchedScopeActive && latchedKeysDown.Contains(key));
 		public static bool IsKeyUpThisFrame(KeyCode key) => InputSource.IsKeyUpThisFrame(key);
 		public static bool IsKeyHeld(KeyCode key) => InputSource.IsKeyHeld(key);
+
+		// ---- Latched input edges ----
+		//
+		// On-demand rendering skips drawing on idle frames, but UI interaction is evaluated while drawing and acts on
+		// edge-triggered input (a press is only reported on the single frame it happens). Edges that occur on frames that
+		// aren't drawn are recorded here and replayed on the next drawn frame, so a click can't be swallowed by a
+		// skipped frame. The latches are only visible inside a scope, so systems that run every frame (world and camera
+		// interaction) never see a replayed edge and can't act on the same press twice.
+
+		static bool latchedScopeActive;
+		static readonly MouseButton[] allMouseButtons = Enum.GetValues(typeof(MouseButton)) as MouseButton[];
+		static readonly bool[] latchedMouseDown = new bool[allMouseButtons.Length];
+		static readonly bool[] latchedMouseUp = new bool[allMouseButtons.Length];
+		static readonly HashSet<KeyCode> latchedKeysDown = new();
+		static readonly StringBuilder latchedInputString = new();
+		static readonly KeyCode[] allKeyCodes = Enum.GetValues(typeof(KeyCode)) as KeyCode[];
+		static bool latchedAnyKeyDown;
+
+		/// <summary>Records this frame's edge events for replay on the next drawn frame. Call on frames that aren't drawn.</summary>
+		public static void CaptureLatchedEdges()
+		{
+			foreach (MouseButton button in allMouseButtons)
+			{
+				if (InputSource.IsMouseDownThisFrame(button))
+					latchedMouseDown[(int)button] = true;
+				if (InputSource.IsMouseUpThisFrame(button))
+					latchedMouseUp[(int)button] = true;
+			}
+
+			// Text boxes read typed characters (Input.inputString), not key codes, so those have to be kept too
+			string inputString = InputSource.InputString;
+			if (!string.IsNullOrEmpty(inputString))
+				latchedInputString.Append(inputString);
+
+			if (!Input.anyKeyDown) return;
+			latchedAnyKeyDown = true;
+
+			foreach (KeyCode key in allKeyCodes)
+				if (InputSource.IsKeyDownThisFrame(key))
+					latchedKeysDown.Add(key);
+		}
+
+		/// <summary>Forgets any recorded edges. Call once a frame has been drawn, so each press is acted on exactly once.</summary>
+		public static void ClearLatchedEdges()
+		{
+			Array.Clear(latchedMouseDown, 0, latchedMouseDown.Length);
+			Array.Clear(latchedMouseUp, 0, latchedMouseUp.Length);
+			latchedKeysDown.Clear();
+			latchedInputString.Clear();
+			latchedAnyKeyDown = false;
+		}
+
+		/// <summary>While active, edge queries also report edges captured on frames that weren't drawn.</summary>
+		public static void BeginLatchedEdgeScope() => latchedScopeActive = true;
+
+		public static void EndLatchedEdgeScope() => latchedScopeActive = false;
 
 		public static bool IsMouseInGameWindow()
 		{
@@ -332,7 +402,7 @@ namespace Seb.Helpers
 				ConsumeMouseButtonDownEvent(button);
 			}
 
-			return InputSource.IsMouseDownThisFrame(button);
+			return InputSource.IsMouseDownThisFrame(button) || (latchedScopeActive && latchedMouseDown[(int)button]);
 		}
 
 
@@ -342,7 +412,16 @@ namespace Seb.Helpers
 #if UNITY_EDITOR
 			if (!Application.isPlaying) return false;
 #endif
-			return InputSource.IsMouseDownThisFrame(MouseButton.Left) || InputSource.IsMouseDownThisFrame(MouseButton.Right) || InputSource.IsMouseDownThisFrame(MouseButton.Middle);
+			bool anyDown = false;
+			
+			foreach (MouseButton button in allMouseButtons){
+				anyDown = anyDown || InputSource.IsMouseDownThisFrame(button);
+				
+				if (latchedScopeActive)
+					anyDown = anyDown || latchedMouseDown[(int)button];
+			}
+
+			return anyDown;
 		}
 
 		// Consume mouse down event (the mouse event will report false on all subsequent calls this frame)
@@ -379,7 +458,7 @@ namespace Seb.Helpers
 #if UNITY_EDITOR
 			if (!Application.isPlaying) return false;
 #endif
-			return InputSource.IsMouseUpThisFrame(button);
+			return InputSource.IsMouseUpThisFrame(button) || (latchedScopeActive && latchedMouseUp[(int)button]);
 		}
 
 		public static void TickPreciseKeyLogging() // Only tick when necessary (for exemple, controls screen)
