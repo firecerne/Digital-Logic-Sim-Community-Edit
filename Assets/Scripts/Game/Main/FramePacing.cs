@@ -1,6 +1,7 @@
 using System.Threading;
 using DLS.Simulation;
 using Seb.Helpers;
+using Seb.Vis.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -22,6 +23,11 @@ namespace DLS.Game
 	/// Moving the mouse is handled separately from other input: hover state is only known after a frame has been drawn, so
 	/// movement alone renders at <see cref="hoverRenderInterval"/> and only returns to every-frame rendering once the thing
 	/// under the mouse actually changes. Anything held down (drag, wire creation, camera pan, keys) renders every frame.
+	/// </para>
+	/// <para>
+	/// Some things change without any input or sim state: the caret of a focused text field, elements that move with
+	/// no button held (placing, duplicating, wire previews, arranging displays), and the displays on chip faces. Each
+	/// of those reports when what's actually on screen changes.
 	/// </para>
 	/// </remarks>
 	public static class FramePacing
@@ -73,13 +79,14 @@ namespace DLS.Game
 			bool mouseMoved = MouseHasMovedThisFrame();
 			bool hoverTargetChanged = HoverTargetHasChanged();
 			bool backgroundWork = SimChip.isCreatingACache;
+			bool caretBlinked = UI.CaretBlinkPhaseChanged();
 
 			// Note: moving the mouse alone does not extend the settle window, otherwise hovering would never idle
 			if (visualStateChanged || heldInput)
 				lastActivityTime = Time.unscaledTime;
 
 			bool settling = Time.unscaledTime - lastActivityTime < settleDuration;
-			bool renderEveryFrame = visualStateChanged || heldInput || settling || backgroundWork || hoverTargetChanged;
+			bool renderEveryFrame = visualStateChanged || heldInput || settling || backgroundWork || hoverTargetChanged || caretBlinked;
 
 			int interval = renderEveryFrame ? 1 : mouseMoved ? hoverRenderInterval : idleRenderInterval;
 			if (OnDemandRendering.renderFrameInterval != interval)

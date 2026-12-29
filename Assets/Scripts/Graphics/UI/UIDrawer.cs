@@ -137,6 +137,7 @@ namespace DLS.Graphics
 		public static void SetActiveMenu(MenuType type)
 		{
 			ActiveMenu = type;
+			UI.ClearCaretBlinkTracking();
 		}
 
 		public static void Reset()

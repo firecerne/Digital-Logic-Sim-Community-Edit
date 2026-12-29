@@ -80,6 +80,11 @@ namespace Seb.Vis.UI
 		public string text { get; private set; } = string.Empty;
 		public bool focused { get; private set; }
 
+		// The caret blinks on and off in fixed intervals. It's drawn by the UI, but the frame pacer also reads it (to
+		// know when to schedule a frame), so both go through this.
+		public const float CaretBlinkDuration = 0.5f;
+		public int CaretBlinkPhase => (int)((Time.time - lastInputTime) / CaretBlinkDuration) % 2;
+
 		public int SelectionMinIndex => Mathf.Min(selectionStartIndex, cursorBeforeCharIndex);
 		public int SelectionMaxIndex => Mathf.Max(selectionStartIndex, cursorBeforeCharIndex);
 
