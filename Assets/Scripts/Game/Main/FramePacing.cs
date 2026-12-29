@@ -39,7 +39,8 @@ namespace DLS.Game
 		// late a hover highlight can appear without paying full render cost for merely moving the cursor.
 		const int hoverRenderInterval = 4;
 
-		// Keep rendering flat out for a short while after the last change, so animations and one-frame effects finish.
+		// Keep rendering flat out for a short while after input ends, so drags, wire creation and other multi-frame input
+		// effects finish. Changes reported via MarkVisualDirty don't extend this window: they draw a single frame.
 		const float settleDuration = 0.5f;
 
 		static int visualDirty; // written from the sim thread, consumed on the main thread
@@ -47,7 +48,10 @@ namespace DLS.Game
 		static Vector3 previousMousePosition;
 		static bool previousMouseIsOverUI;
 
-		/// <summary>Signals that something which is displayed has changed. Safe to call from the sim thread.</summary>
+		/// <summary>
+		/// Signals that something which is displayed has changed, which draws the next frame. Safe to call from the sim
+		/// thread. A single mark only buys a single frame, so something that keeps changing has to call this each time.
+		/// </summary>
 		public static void MarkVisualDirty() => Interlocked.Exchange(ref visualDirty, 1);
 
 		/// <summary>True when Unity is going to present this frame, and therefore when draw calls must be submitted.</summary>
@@ -74,27 +78,38 @@ namespace DLS.Game
 				InputHelper.ClearLatchedEdges();
 			else
 				InputHelper.CaptureLatchedEdges();
-			bool visualStateChanged = Interlocked.Exchange(ref visualDirty, 0) != 0;
+				
 			bool heldInput = HasHeldInput(); // keys, mouse buttons, scroll, touch
-			bool mouseMoved = MouseHasMovedThisFrame();
+			// Combine all values which should settle, currently only heldInput. This is included in
+			// renderEveryFrame so that settleDuration being set to 0 (which may happen if we make it
+			// configurable) doesn't break in a confusing way.
+			bool shouldSettle = heldInput;
+			
+			// Note: currently, only inputs cause a settling period, excluding un-held mouse movements.
+			// If we run into problems with other dirty frame causes not settling in a single frame,
+			// the alternative is to add settling for them but shorten the settling time.
+			if (shouldSettle)
+				lastActivityTime = Time.unscaledTime;
+			
+			bool visualStateChanged = Interlocked.Exchange(ref visualDirty, 0) != 0;
+			
 			bool hoverTargetChanged = HoverTargetHasChanged();
 			bool backgroundWork = SimChip.isCreatingACache;
 			bool caretBlinked = UI.CaretBlinkPhaseChanged();
-
-			// Note: moving the mouse alone does not extend the settle window, otherwise hovering would never idle
-			if (visualStateChanged || heldInput)
-				lastActivityTime = Time.unscaledTime;
-
 			bool settling = Time.unscaledTime - lastActivityTime < settleDuration;
-			bool renderEveryFrame = visualStateChanged || heldInput || settling || backgroundWork || hoverTargetChanged || caretBlinked;
+			
+			bool mouseMoved = MouseHasMovedThisFrame();
+			bool renderEveryFrame = shouldSettle || visualStateChanged || hoverTargetChanged || backgroundWork || caretBlinked || settling;
 
-			int interval = renderEveryFrame ? 1 : mouseMoved ? hoverRenderInterval : idleRenderInterval;
+			int interval = mouseMoved ? hoverRenderInterval : idleRenderInterval;
+			interval = renderEveryFrame ? 1 : interval;
 			if (OnDemandRendering.renderFrameInterval != interval)
 				OnDemandRendering.renderFrameInterval = interval;
 		}
 
 		// Held buttons and keys, scroll and touch. Any of these can change what is displayed without the hover target
-		// changing, so they always render every frame (this deliberately includes mouse buttons held for dragging).
+		// changing, so they both render every frame and keep the settle window open (this deliberately includes mouse
+		// buttons held for dragging).
 		static bool HasHeldInput()
 		{
 			return Input.anyKey || Input.mouseScrollDelta != Vector2.zero || Input.touchCount > 0;
