@@ -48,6 +48,9 @@ namespace DLS.Game
 				ActiveProject.Update();
 			}
 
+			// Menus with values that change without input ask for a frame here, before the draw decision is made
+			UIDrawer.Update();
+
 			// On-demand rendering: shapes may only be submitted on frames that Unity is going to present
 			bool shouldDrawThisFrame = FramePacing.ShouldSubmitDraws;
 

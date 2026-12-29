@@ -134,6 +134,17 @@ namespace DLS.Graphics
 			SetActiveMenu(ActiveMenu is MenuType.None ? MenuType.BottomBarMenuPopup : MenuType.None);
 		}
 
+		// Called every frame, whether or not anything is drawn. Menus that display values which change without input ask
+		// for a frame here: drawing is the only place they get evaluated, so asking from inside DrawMenu would just wait
+		// for the next idle frame to arrive.
+		public static void Update()
+		{
+			if (ActiveMenu is MenuType.ProjectStats)
+				ProjectStatsMenu.UpdateLiveValues(true);
+			else if (ActiveMenu is MenuType.Preferences)
+				PreferencesMenu.UpdateSimSpeedString(Project.ActiveProject, true);
+		}
+
 		public static void SetActiveMenu(MenuType type)
 		{
 			ActiveMenu = type;

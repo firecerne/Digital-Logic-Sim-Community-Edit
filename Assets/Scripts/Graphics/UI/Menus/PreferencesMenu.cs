@@ -93,7 +93,7 @@ namespace DLS.Graphics
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
 			MenuHelper.DrawBackgroundOverlay();
 			Draw.ID panelID = UI.ReservePanel();
-			UpdateSimSpeedString(project);
+			UpdateSimSpeedString(project, false);
 
 			const int inputTextPad = 1;
 			const float headerSpacing = 1.5f;
@@ -263,7 +263,16 @@ namespace DLS.Graphics
 			}
 		}
 
-		static void UpdateSimSpeedString(Project project)
+		/// <summary>
+		/// Refreshes the "current steps per second" readout, which updates on a timer rather than on input, and asks for a
+		/// frame when the displayed text changes. Called every frame while this menu is open, since <see cref="DrawMenu"/>
+		/// only runs on frames that are drawn: the request for the next frame has to be made between them, or it just waits
+		/// for the next idle frame to arrive.
+		/// </summary>
+		/// <param name="markFrameDirty">
+		/// False when called from <see cref="DrawMenu"/>, which is already drawing the updated text.
+		/// </param>
+		public static void UpdateSimSpeedString(Project project, bool markFrameDirty)
 		{
 			// Annoying if sim tick rate value flickers too much, so use slower refresh rate for ui
 			// (but if sim target rate has been recently changed, update fast so doesn't feel laggy)
@@ -282,8 +291,7 @@ namespace DLS.Graphics
 				currentSimSpeedString = project.simPaused ? "0" : $"{simAvgTicksPerSec_delayedRefreshForUI:0}";
 				currentSimSpeedStringColour = GetSimFrequencyErrorCol();
 
-				// This readout updates on a timer rather than on input, so it has to ask for the frame to be drawn itself
-				if (currentSimSpeedString != prevSpeedString || currentSimSpeedStringColour != prevSpeedColour)
+				if (markFrameDirty && (currentSimSpeedString != prevSpeedString || currentSimSpeedStringColour != prevSpeedColour))
 					FramePacing.MarkVisualDirty();
 			}
 		}
