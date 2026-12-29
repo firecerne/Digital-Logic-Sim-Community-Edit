@@ -274,10 +274,17 @@ namespace DLS.Graphics
 
 			if (Time.time > lastSimAvgTicksPerSecRefreshTime + refreshDelay || Project.ActiveProject.simPaused)
 			{
+				string prevSpeedString = currentSimSpeedString;
+				Color prevSpeedColour = currentSimSpeedStringColour;
+
 				simAvgTicksPerSec_delayedRefreshForUI = project.simAvgTicksPerSec;
 				lastSimAvgTicksPerSecRefreshTime = Time.time;
 				currentSimSpeedString = project.simPaused ? "0" : $"{simAvgTicksPerSec_delayedRefreshForUI:0}";
 				currentSimSpeedStringColour = GetSimFrequencyErrorCol();
+
+				// This readout updates on a timer rather than on input, so it has to ask for the frame to be drawn itself
+				if (currentSimSpeedString != prevSpeedString || currentSimSpeedStringColour != prevSpeedColour)
+					FramePacing.MarkVisualDirty();
 			}
 		}
 

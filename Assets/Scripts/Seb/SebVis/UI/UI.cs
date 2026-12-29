@@ -33,6 +33,11 @@ namespace Seb.Vis.UI
 		static readonly Dictionary<UIHandle, WheelSelectorState> wheelSelectorStates = new();
 		static readonly Dictionary<UIHandle, bool> checkBoxStates = new();
 
+		// Caret blink tracking (input fields are only drawn on presented frames, so the frame pacer has to be told
+		// when the caret of a focused field is about to toggle between shown and hidden)
+		static InputFieldState caretBlinkField;
+		static int caretBlinkPhasePrev = -1;
+
 
 		// Scroll draw state
 		static readonly ScrollViewDrawContentFunc drawScrollContent = DrawScrollContent;
@@ -385,6 +390,12 @@ namespace Seb.Vis.UI
 					state.SetFocus(true);
 				}
 
+				// Remember which field's caret is blinking (focus is exclusive: clicking anywhere unfocuses the others)
+				if (state.focused)
+					caretBlinkField = state;
+				else if (caretBlinkField == state)
+					caretBlinkField = null;
+
 				// Draw focus outline and update text
 				if (state.focused)
 				{
@@ -495,8 +506,7 @@ namespace Seb.Vis.UI
 						}
 
 						// Draw caret
-						const float blinkDuration = 0.5f;
-						if (state.focused && (int)((Time.time - state.lastInputTime) / blinkDuration) % 2 == 0)
+						if (state.focused && state.CaretBlinkPhase == 0)
 						{
 							Vector2 caretTextBoundsTest = Draw.CalculateTextBoundsSize("Mj", theme.fontSize, theme.font);
 							float caretOffset = 1 * 0.075f * (state.cursorBeforeCharIndex == 0 ? -1 : 1);
@@ -1134,6 +1144,26 @@ namespace Seb.Vis.UI
 
 		public static WheelSelectorState GetWheelSelectorState(UIHandle id) => GetOrCreateState(id, wheelSelectorStates);
 
+		// A caret can only keep blinking while the field it belongs to is still being drawn, so this is called when the
+		// UI changes menu (a focused field in a closed menu would otherwise ask for frames forever).
+		public static void ClearCaretBlinkTracking() => caretBlinkField = null;
+
+		// The caret of a focused input field blinks even while nothing else changes, but only gets evaluated on frames
+		// that are drawn. This lets the frame pacer schedule a frame at each toggle (see FramePacing).
+		public static bool CaretBlinkPhaseChanged()
+		{
+			int phase = -1;
+
+			if (caretBlinkField != null && caretBlinkField.focused)
+			{
+				phase = caretBlinkField.CaretBlinkPhase;
+			}
+
+			bool changed = phase != caretBlinkPhasePrev;
+			caretBlinkPhasePrev = phase;
+			return changed;
+		}
+
 		public static void ResetAllStates()
 		{
 			inputFieldStates.Clear();
@@ -1141,6 +1171,8 @@ namespace Seb.Vis.UI
 			buttonStates.Clear();
 			scrollbarStates.Clear();
 			wheelSelectorStates.Clear();
+			caretBlinkField = null;
+			caretBlinkPhasePrev = -1;
 		}
 
 		public static void OverridePreviousBounds(Bounds2D bounds)
