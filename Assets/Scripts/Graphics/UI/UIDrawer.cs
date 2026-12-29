@@ -39,13 +39,23 @@ namespace DLS.Graphics
 
 			using (UI.CreateFixedAspectUIScope(drawLetterbox: true))
 			{
-				if (ActiveMenu is MenuType.MainMenu)
+				// The rendering menu is drawn on top of whichever menu is open. The menu underneath keeps its state, but
+				// ignores input while it's up.
+				using (UI.BeginDisabledScope(RenderingMenu.IsOpen))
 				{
-					DrawAppMenus();
+					if (ActiveMenu is MenuType.MainMenu)
+					{
+						DrawAppMenus();
+					}
+					else
+					{
+						DrawProjectMenus(Project.ActiveProject);
+					}
 				}
-				else
+
+				if (RenderingMenu.IsOpen)
 				{
-					DrawProjectMenus(Project.ActiveProject);
+					RenderingMenu.Draw();
 				}
 			}
 
@@ -95,7 +105,7 @@ namespace DLS.Graphics
 			ContextMenu.Update();
 		}
 
-		public static bool InInputBlockingMenu() => !(ActiveMenu is MenuType.None or MenuType.BottomBarMenuPopup or MenuType.ChipCustomization);
+		public static bool InInputBlockingMenu() => RenderingMenu.IsOpen || !(ActiveMenu is MenuType.None or MenuType.BottomBarMenuPopup or MenuType.ChipCustomization);
 
 		static void NotifyIfActiveMenuChanged()
 		{

@@ -129,10 +129,16 @@ namespace DLS.Graphics
 				Vector2 tickLabelRight = MenuHelper.DrawLabelSectionOfLabelInputPair(labelPosCurr, entrySize, "Steps per second (current)", labelCol * 0.75f, true);
 				UI.DrawPanel(tickLabelRight, settingFieldSize, new Color(0.18f, 0.18f, 0.18f), Anchor.CentreRight);
 				UI.DrawText(currentSimSpeedString, theme.FontBold, theme.FontSizeRegular, tickLabelRight + new Vector2(inputTextPad - settingFieldSize.x, 0), Anchor.TextCentreLeft, currentSimSpeedStringColour);
+				AddSpacing();
+
+				// Rendering settings live in their own menu, since they apply to all projects
+				bool openRenderingMenu = MenuHelper.DrawButton("RENDERING", labelPosCurr, menuWidth, false);
+				AddSpacing();
 
 				// Draw cancel/confirm buttons
 				Vector2 buttonTopLeft = new(labelPosCurr.x, UI.PrevBounds.Bottom);
-				MenuHelper.CancelConfirmResult result = MenuHelper.DrawCancelConfirmButtons(buttonTopLeft, menuWidth, true);
+				// The rendering menu can be open on top: it handles those shortcuts itself
+				MenuHelper.CancelConfirmResult result = MenuHelper.DrawCancelConfirmButtons(buttonTopLeft, menuWidth, true, useKeyboardShortcuts: !RenderingMenu.IsOpen);
 
 				// Draw menu background
 				Bounds2D menuBounds = UI.GetCurrentBoundsScope();
@@ -156,6 +162,9 @@ namespace DLS.Graphics
 				project.description.Prefs_SimStepsPerClockTick = clockSpeed;
 				project.description.Prefs_SimPaused = pauseSim;
 				project.description.Perfs_PinIndicators = pinIndicatorsMode;
+
+				if (openRenderingMenu)
+					RenderingMenu.Open();
 
                 // Cancel / Confirm
                 if (result == MenuHelper.CancelConfirmResult.Cancel)
@@ -231,6 +240,9 @@ namespace DLS.Graphics
 
 		public static void HandleKeyboardShortcuts()
 		{
+			// The rendering menu is open on top of this one, so don't let shortcuts act on the project behind it
+			if (RenderingMenu.IsOpen) return;
+
 			bool inPrefsMenu = UIDrawer.ActiveMenu == UIDrawer.MenuType.Preferences;
 			bool anyChange = false;
 

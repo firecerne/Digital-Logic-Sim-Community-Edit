@@ -18,10 +18,6 @@ namespace DLS.Game
 		public const string LastUpdatedString = "5 May 2025";
 		public const string LastUpdatedModdedString = "7 February 2026";
 
-		// Ceiling for the application frame rate. The on-demand renderer skips presenting frames when nothing has
-		// changed, but a busy simulation can dirty the frame far faster than this, so the loop itself needs a cap.
-		// TODO: expose this as a user setting (AppSettings) before merging.
-		public const int MaxFrameRate = 60;
 		public static AppSettings ActiveAppSettings;
 		public static ShortcutSettings ActiveShortcutSettings;
 
@@ -68,7 +64,9 @@ namespace DLS.Game
 					}
 
 					UIDrawer.Draw();
-					FpsDisplay.UpdateAndDraw();
+
+					if (ActiveAppSettings.ShowFpsDisplay)
+						FpsDisplay.UpdateAndDraw();
 				}finally
 				{
 					InputHelper.EndLatchedEdgeScope();
@@ -92,8 +90,16 @@ namespace DLS.Game
 			int width = newSettings.fullscreenMode is FullScreenMode.Windowed ? newSettings.ResolutionX : FullScreenResolution.x;
 			int height = newSettings.fullscreenMode is FullScreenMode.Windowed ? newSettings.ResolutionY : FullScreenResolution.y;
 			Screen.SetResolution(width, height, newSettings.fullscreenMode);
-			QualitySettings.vSyncCount = newSettings.VSyncEnabled ? 1 : 0;
-			Application.targetFrameRate = MaxFrameRate;
+			ApplyRenderingSettings(newSettings);
+		}
+
+		// Frame pacing is a choice between three modes rather than two independent toggles.
+		static void ApplyRenderingSettings(AppSettings settings)
+		{
+			QualitySettings.vSyncCount = settings.renderingMode is RenderingMode.VSync ? 1 : 0;
+
+			// Note: Unity ignores targetFrameRate while vsync is enabled, so it only matters in capped mode (-1 = uncapped)
+			Application.targetFrameRate = settings.renderingMode is RenderingMode.Capped ? Mathf.Clamp(settings.MaxFrameRate, AppSettings.MinAllowedFrameRate, AppSettings.MaxAllowedFrameRate) : -1;
 		}
 
 		public static void SaveAndApplyShortcutSettings(ShortcutSettings shortcutSettings)

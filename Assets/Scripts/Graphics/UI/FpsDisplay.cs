@@ -8,7 +8,8 @@ namespace DLS.Graphics
 	/// Draws the measured frame rate in the top-left corner of the screen, on every screen.
 	/// </summary>
 	/// <remarks>
-	/// TODO: gate this behind a user setting (AppSettings) rather than always displaying it.
+	/// Off by default: it's mainly a debugging tool. Toggled in the rendering settings (see <see cref="RenderingMenu"/>),
+	/// and only drawn when that's enabled (see <see cref="Main.Update"/>).
 	/// </remarks>
 	public static class FpsDisplay
 	{
@@ -45,8 +46,8 @@ namespace DLS.Graphics
 
 			// Start our own layer so the text is drawn on top of the world and of every menu
 			UI.StartNewLayer();
-			Draw.Text(FontType.JetbrainsMonoBold, label, fontSize, position + new Vector2(1, -1), Anchor.TopLeft, Color.black);
-			Draw.Text(FontType.JetbrainsMonoBold, label, fontSize, position, Anchor.TopLeft, Color.white);
+			Draw.Text(DrawSettings.ActiveUITheme.FontBold, label, fontSize, position + new Vector2(1, -1), Anchor.TopLeft, Color.black);
+			Draw.Text(DrawSettings.ActiveUITheme.FontBold, label, fontSize, position, Anchor.TopLeft, Color.white);
 		}
 	}
 }
