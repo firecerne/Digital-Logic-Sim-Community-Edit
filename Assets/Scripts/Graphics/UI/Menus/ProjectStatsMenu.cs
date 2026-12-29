@@ -32,10 +32,19 @@ namespace DLS.Graphics
 		static uint chipsUsed;
 		static int totalChipsUsed;
 
+		// Steps ran and time spent change on their own (the sim counts steps, and the stopwatch keeps running), so these
+		// are refreshed on a timer and the frame is drawn when the text changes. The timer also keeps the numbers slow
+		// enough to read.
+		const float valueRefreshDelay = 0.1f;
+		static string stepsRanShown;
+		static string timeSpentShown;
+		static float lastValueRefreshTime;
+
 		public static void DrawMenu()
 		{
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
 			MenuHelper.DrawBackgroundOverlay();
+			UpdateLiveValues(false);
 			Draw.ID panelID = UI.ReservePanel();
 
 			const int inputTextPad = 1;
@@ -49,12 +58,12 @@ namespace DLS.Graphics
 				// Draw stats
 				Vector2 srscLabelRight = MenuHelper.DrawLabelSectionOfLabelInputPair(labelPosCurr, entrySize, srscLabel, labelCol * 0.75f, true);
 				UI.DrawPanel(srscLabelRight, settingFieldSize, new Color(0.18f, 0.18f, 0.18f), Anchor.CentreRight);
-				UI.DrawText(Project.ActiveProject.description.StepsRanSinceCreated.ToString(), theme.FontBold, theme.FontSizeRegular, srscLabelRight + new Vector2(inputTextPad - settingFieldSize.x, 0), Anchor.TextCentreLeft, Color.white);
+				UI.DrawText(stepsRanShown, theme.FontBold, theme.FontSizeRegular, srscLabelRight + new Vector2(inputTextPad - settingFieldSize.x, 0), Anchor.TextCentreLeft, Color.white);
 				AddSpacing();
 
 				Vector2 tsscLabelRight = MenuHelper.DrawLabelSectionOfLabelInputPair(labelPosCurr, entrySize, tsscLabel, labelCol * 0.75f, true);
 				UI.DrawPanel(tsscLabelRight, settingFieldSize, new Color(0.18f, 0.18f, 0.18f), Anchor.CentreRight);
-				UI.DrawText(FormatTime(Project.ActiveProject.description.TimeSpentSinceCreated.Elapsed), theme.FontBold, theme.FontSizeRegular, tsscLabelRight + new Vector2(inputTextPad - settingFieldSize.x, 0), Anchor.TextCentreLeft, Color.white);
+				UI.DrawText(timeSpentShown, theme.FontBold, theme.FontSizeRegular, tsscLabelRight + new Vector2(inputTextPad - settingFieldSize.x, 0), Anchor.TextCentreLeft, Color.white);
 				AddSpacing();
 
 				Vector2 createdOnLabelRight = MenuHelper.DrawLabelSectionOfLabelInputPair(labelPosCurr, entrySize, createdOnLabel, labelCol * 0.75f, true);
@@ -98,10 +107,41 @@ namespace DLS.Graphics
 			}
 
 		}
+
+		/// <summary>
+		/// Refreshes the values that change on their own (the sim counts steps, and the stopwatch keeps running), and asks
+		/// for a frame when the displayed text changes. Called every frame while this menu is open, since
+		/// <see cref="DrawMenu"/> only runs on frames that are drawn: the request for the next frame has to be made between
+		/// them, or it just waits for the next idle frame to arrive.
+		/// </summary>
+		/// <param name="markFrameDirty">
+		/// False when called from <see cref="DrawMenu"/>, which is already drawing the updated text.
+		/// </param>
+		public static void UpdateLiveValues(bool markFrameDirty)
+		{
+			// No delay before the first refresh, so that the text is never drawn unset
+			if (stepsRanShown != null && Time.time < lastValueRefreshTime + valueRefreshDelay) return;
+			lastValueRefreshTime = Time.time;
+
+			string stepsRan = Project.ActiveProject.description.StepsRanSinceCreated.ToString();
+			string timeSpent = FormatTime(Project.ActiveProject.description.TimeSpentSinceCreated.Elapsed);
+
+			if (stepsRan == stepsRanShown && timeSpent == timeSpentShown) return;
+
+			stepsRanShown = stepsRan;
+			timeSpentShown = timeSpent;
+
+			if (markFrameDirty)
+				FramePacing.MarkVisualDirty();
+		}
+
 		public static void OnMenuOpened()
 		{
 			chipsUsed = GetChipsUsed();
 			totalChipsUsed = GetTotalChipsUsed();
+
+			lastValueRefreshTime = 0;
+			UpdateLiveValues(false);
 		}
 		static int GetTotalChipsUsed()
 		{
