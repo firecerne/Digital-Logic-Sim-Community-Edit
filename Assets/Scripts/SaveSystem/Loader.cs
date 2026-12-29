@@ -15,7 +15,21 @@ namespace DLS.SaveSystem
 			if (File.Exists(SavePaths.AppSettingsPath))
 			{
 				string settingsString = File.ReadAllText(SavePaths.AppSettingsPath);
-				return Serializer.DeserializeAppSettings(settingsString);
+				AppSettings settings = Serializer.DeserializeAppSettings(settingsString);
+
+				// Settings saved before the rendering mode existed have no mode: derive one from the old vsync toggle. The
+				// toggle is cleared so that the migration only ever happens once (settings get saved again on startup).
+				if (settings.renderingMode is RenderingMode.Unspecified)
+				{
+					settings.renderingMode = settings.VSyncEnabled ? RenderingMode.VSync : RenderingMode.Capped;
+					settings.VSyncEnabled = false;
+				}
+
+				// Missing (from those same old settings) or out of range: use the default
+				if (settings.MaxFrameRate < AppSettings.MinAllowedFrameRate || settings.MaxFrameRate > AppSettings.MaxAllowedFrameRate)
+					settings.MaxFrameRate = AppSettings.Default().MaxFrameRate;
+
+				return settings;
 			}
 
 			return AppSettings.Default();

@@ -28,7 +28,6 @@ namespace DLS.Graphics
 
 		static readonly string[] SettingsWheelFullScreenOptions = { "OFF", "MAXIMIZED", "BORDERLESS", "EXCLUSIVE" };
 		static readonly FullScreenMode[] FullScreenModes = { FullScreenMode.Windowed, FullScreenMode.MaximizedWindow, FullScreenMode.FullScreenWindow, FullScreenMode.ExclusiveFullScreen };
-		static readonly string[] SettingsWheelVSyncOptions = { "DISABLED", "ENABLED" };
 
 		static readonly Func<string, bool> projectNameValidator = ProjectNameValidator;
 		static readonly UI.ScrollViewDrawContentFunc loadProjectScrollViewDrawer = DrawAllProjectsInScrollView;
@@ -62,8 +61,11 @@ namespace DLS.Graphics
 
 		static readonly string[] ResolutionNames = Resolutions.Select(r => ResolutionToString(r)).ToArray();
 		static readonly string[] FullScreenResName = Resolutions.Select(r => ResolutionToString(Main.FullScreenResolution)).ToArray();
+		
 		static readonly string[] settingsButtonGroupNames = { "EXIT", "APPLY" };
-		static readonly bool[] settingsButtonGroupStates = new bool[settingsButtonGroupNames.Length];
+		static readonly bool[] settingsButtonGroupStates = Enumerable.Repeat(true, settingsButtonGroupNames.Length).ToArray();
+		static readonly string[] submenuButtonGroupNames = { "RENDERING", "CONTROLS" };
+		static readonly bool[] submenuButtonGroupStates = Enumerable.Repeat(true, submenuButtonGroupNames.Length).ToArray();
 
 		static readonly bool[] openProjectButtonStates = new bool[openProjectButtonNames.Length];
 
@@ -84,7 +86,8 @@ namespace DLS.Graphics
 		{
 			Simulator.UpdateInPausedState();
 			
-			if (KeyboardShortcuts.CancelShortcutTriggered() && activePopup == PopupKind.None)
+			// The rendering menu can be open on top of this screen, and handles the escape key itself
+			if (!RenderingMenu.IsOpen && KeyboardShortcuts.CancelShortcutTriggered() && activePopup == PopupKind.None)
 			{
 				BackToMain();
 			}
@@ -336,19 +339,12 @@ namespace DLS.Graphics
 				EditedAppSettings.fullscreenMode = FullScreenModes[fullScreenSettingIndex];
 				pos += Vector2.down * 4;
 
-				// -- Vsync --
-				UI.DrawText("VSync", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.CentreLeft, Color.white);
-				int vsyncSetting = UI.WheelSelector(EditedAppSettings.VSyncEnabled ? 1 : 0, SettingsWheelVSyncOptions, new Vector2(elementOriginRight, pos.y), wheelSize, theme.OptionsWheel, Anchor.CentreRight);
-				EditedAppSettings.VSyncEnabled = vsyncSetting == 1;
-
 				// Background panel
 				UI.ModifyPanel(backgroundPanelID, UI.GetCurrentBoundsScope().Centre, UI.GetCurrentBoundsScope().Size + Vector2.one * 3, ColHelper.MakeCol255(37, 37, 43));
 			}
 
 
             Vector2 buttonPos = UI.PrevBounds.BottomLeft + Vector2.down * DrawSettings.VerticalButtonSpacing;
-			settingsButtonGroupStates[0] = true;
-			settingsButtonGroupStates[1] = true;
 
 			int buttonIndex = UI.HorizontalButtonGroup(settingsButtonGroupNames, settingsButtonGroupStates, theme.MainMenuButtonTheme, buttonPos, UI.PrevBounds.Width, UILayoutHelper.DefaultSpacing, 0, Anchor.TopLeft);
 
@@ -358,13 +354,26 @@ namespace DLS.Graphics
 			}
 			else if (buttonIndex == 1)
 			{
+				// Rendering settings are edited (and applied) in their own menu, so take their live values rather than the
+				// ones from when this screen was opened.
+				AppSettings liveSettings = Main.ActiveAppSettings;
+				EditedAppSettings.renderingMode = liveSettings.renderingMode;
+				EditedAppSettings.MaxFrameRate = liveSettings.MaxFrameRate;
+				EditedAppSettings.ShowFpsDisplay = liveSettings.ShowFpsDisplay;
 				Main.SaveAndApplyAppSettings(EditedAppSettings);
 			}
 
-			Vector2 controlButtonPos = UI.PrevBounds.BottomLeft + Vector2.down * DrawSettings.VerticalButtonSpacing + Vector2.right * UI.PrevBounds.Width * 0.5f ;
-            bool controlButtonClicked = UI.Button("CONTROLS", theme.MainMenuButtonTheme, controlButtonPos, anchor:Anchor.CentreTop, size: new(UI.PrevBounds.Width * 0.33f, 0f));
+			// Second row: controls screen and the rendering settings (which apply to all projects). Drawn as a group so
+			// the two buttons share the row, as the buttons above do.
+			Vector2 renderingButtonGroupPos = UI.PrevBounds.BottomLeft + Vector2.down * DrawSettings.VerticalButtonSpacing;
+			int submenuButtonIndex = UI.HorizontalButtonGroup(submenuButtonGroupNames, submenuButtonGroupStates, theme.MainMenuButtonTheme, renderingButtonGroupPos, UI.PrevBounds.Width, UILayoutHelper.DefaultSpacing, 0, Anchor.TopLeft);
 
-			if (controlButtonClicked) {
+			if (submenuButtonIndex == 0)
+			{
+				RenderingMenu.Open();
+			}
+			else if (submenuButtonIndex == 1)
+			{
 				activeMenuScreen = MenuScreen.Controls;
 				OnControlsScreenOpen();
 			}
