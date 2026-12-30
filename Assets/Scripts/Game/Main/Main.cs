@@ -83,13 +83,27 @@ namespace DLS.Game
 
 		public static void SaveAndApplyAppSettings(AppSettings newSettings)
 		{
+			AppSettings oldSettings = ActiveAppSettings;
+
 			// Save new settings
 			ActiveAppSettings = newSettings;
 			Saver.SaveAppSettings(newSettings);
-			// Apply settings to app
-			int width = newSettings.fullscreenMode is FullScreenMode.Windowed ? newSettings.ResolutionX : FullScreenResolution.x;
-			int height = newSettings.fullscreenMode is FullScreenMode.Windowed ? newSettings.ResolutionY : FullScreenResolution.y;
-			Screen.SetResolution(width, height, newSettings.fullscreenMode);
+
+			// Only touch the screen mode when it actually changed: re-applying it resizes the window and blacks the screen
+			// out briefly, which rendering-only settings changes have no reason to trigger. (The resolution also counts as
+			// changed on startup, where nothing has been applied yet.)
+			bool screenSettingsChanged = oldSettings.ResolutionX != newSettings.ResolutionX
+				|| oldSettings.ResolutionY != newSettings.ResolutionY
+				|| oldSettings.fullscreenMode != newSettings.fullscreenMode
+				|| oldSettings.ResolutionX <= 0 || oldSettings.ResolutionY <= 0;
+
+			if (screenSettingsChanged)
+			{
+				int width = newSettings.fullscreenMode is FullScreenMode.Windowed ? newSettings.ResolutionX : FullScreenResolution.x;
+				int height = newSettings.fullscreenMode is FullScreenMode.Windowed ? newSettings.ResolutionY : FullScreenResolution.y;
+				Screen.SetResolution(width, height, newSettings.fullscreenMode);
+			}
+
 			ApplyRenderingSettings(newSettings);
 		}
 
