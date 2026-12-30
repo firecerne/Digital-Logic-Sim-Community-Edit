@@ -1,3 +1,4 @@
+using DLS.Game;
 using Seb.Vis;
 using Seb.Vis.UI;
 using UnityEngine;
@@ -41,7 +42,8 @@ namespace DLS.Graphics
 				windowStartTime = now;
 			}
 
-			string label = $"FPS {fps:0.#}";
+			// The numbers after the measured rate come from the frame pacer, so they describe what it's aiming for
+			string label = $"FPS {fps:0.#} | ceiling {FramePacing.BaseFrameRate} | target {FramePacing.CurrentTargetFrameRate:0.#} | interval {FramePacing.CurrentRenderInterval}";
 			Vector2 position = new(padding, Screen.height - padding);
 
 			// Start our own layer so the text is drawn on top of the world and of every menu

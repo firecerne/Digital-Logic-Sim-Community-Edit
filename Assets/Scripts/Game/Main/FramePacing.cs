@@ -1,4 +1,5 @@
 using System.Threading;
+using DLS.Description;
 using DLS.Simulation;
 using Seb.Helpers;
 using Seb.Vis.UI;
@@ -21,7 +22,7 @@ namespace DLS.Game
 	/// </para>
 	/// <para>
 	/// Moving the mouse is handled separately from other input: hover state is only known after a frame has been drawn, so
-	/// movement alone renders at <see cref="hoverRenderInterval"/> and only returns to every-frame rendering once the thing
+	/// movement alone renders at <see cref="HoverRenderInterval"/> and only returns to every-frame rendering once the thing
 	/// under the mouse actually changes. Anything held down (drag, wire creation, camera pan, keys) renders every frame.
 	/// </para>
 	/// <para>
@@ -32,12 +33,11 @@ namespace DLS.Game
 	/// </remarks>
 	public static class FramePacing
 	{
-		// While idle, present one frame in every N. Low enough to stay responsive to changes we don't know about.
-		const int idleRenderInterval = 30;
-
-		// While the mouse is moving but whatever it's over hasn't changed, present one frame in every N. This bounds how
-		// late a hover highlight can appear without paying full render cost for merely moving the cursor.
-		const int hoverRenderInterval = 4;
+		// Presentation rate floors for the reduced-rate modes, so that lowering the frame rate ceiling can't make hovering
+		// or idling unresponsive. The intervals these translate to are derived from the current ceiling, see
+		// HoverRenderInterval and IdleRenderInterval.
+		const float hoverFrameRateFloor = 15;
+		const float idleFrameRateFloor = 2;
 
 		// Keep rendering flat out for a short while after input ends, so drags, wire creation and other multi-frame input
 		// effects finish. Changes reported via MarkVisualDirty don't extend this window: they draw a single frame.
@@ -47,6 +47,53 @@ namespace DLS.Game
 		static float lastActivityTime;
 		static Vector3 previousMousePosition;
 		static bool previousMouseIsOverUI;
+
+		// (window, start time, frames, result) for measuring the rate the loop actually runs at
+		const float loopRateWindow = 0.5f;
+		static float loopRateWindowStartTime = -1;
+		static int loopRateWindowFrames;
+
+		/// <summary>
+		/// The frame rate the render interval multiplies: the loop's own ceiling, which is the frame rate setting when capped,
+		/// the display's refresh rate with vsync, and the measured loop rate when uncapped. Exposed for the FPS display, so
+		/// the number it shows is the same one the intervals are calculated from.
+		/// </summary>
+		public static int BaseFrameRate
+		{
+			get
+			{
+				AppSettings settings = Main.ActiveAppSettings;
+
+				switch (settings.renderingMode)
+				{
+					case RenderingMode.Capped:
+						return Mathf.Clamp(settings.MaxFrameRate, AppSettings.MinAllowedFrameRate, AppSettings.MaxAllowedFrameRate);
+					case RenderingMode.VSync:
+						// Unity ignores targetFrameRate while vsync is enabled, so the loop runs at the display's refresh rate
+						return Mathf.Max(1, Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value));
+					default:
+						// Uncapped: the loop runs as fast as it can, so use what it has been measured at (60 until measured)
+						return measuredLoopFrameRate > 0 ? Mathf.Max(1, Mathf.RoundToInt(measuredLoopFrameRate)) : 60;
+				}
+			}
+		}
+
+		static float measuredLoopFrameRate;
+
+		/// <summary>Interval while the mouse is moving but the hover target hasn't changed (one presented frame in every N).</summary>
+		public static int HoverRenderInterval => IntervalForFrameRate(hoverFrameRateFloor);
+
+		/// <summary>Interval while nothing is changing (one presented frame in every N). Low enough to stay responsive to changes we don't know about.</summary>
+		public static int IdleRenderInterval => IntervalForFrameRate(idleFrameRateFloor);
+
+		/// <summary>The interval currently in effect (one presented frame in every N).</summary>
+		public static int CurrentRenderInterval => Mathf.Max(1, OnDemandRendering.renderFrameInterval);
+
+		/// <summary>The presentation rate that the current interval should give, at the current base frame rate.</summary>
+		public static float CurrentTargetFrameRate => BaseFrameRate / (float)CurrentRenderInterval;
+
+		// Intervals are whole numbers of loop frames, so round down: that keeps the resulting rate at or above the floor
+		static int IntervalForFrameRate(float frameRate) => Mathf.Max(1, (int)(BaseFrameRate / frameRate));
 
 		/// <summary>
 		/// Signals that something which is displayed has changed, which draws the next frame. Safe to call from the sim
@@ -101,10 +148,32 @@ namespace DLS.Game
 			bool mouseMoved = MouseHasMovedThisFrame();
 			bool renderEveryFrame = shouldSettle || visualStateChanged || hoverTargetChanged || backgroundWork || caretBlinked || settling;
 
-			int interval = mouseMoved ? hoverRenderInterval : idleRenderInterval;
+			UpdateMeasuredLoopFrameRate();
+
+			int interval = mouseMoved ? HoverRenderInterval : IdleRenderInterval;
 			interval = renderEveryFrame ? 1 : interval;
 			if (OnDemandRendering.renderFrameInterval != interval)
 				OnDemandRendering.renderFrameInterval = interval;
+		}
+
+		// Needed while uncapped, where the loop has no ceiling to take the base frame rate from
+		static void UpdateMeasuredLoopFrameRate()
+		{
+			// Start the window on the first frame, so the first measurement isn't stretched over the time before it
+			if (loopRateWindowStartTime < 0)
+			{
+				loopRateWindowStartTime = Time.unscaledTime;
+				return;
+			}
+
+			loopRateWindowFrames++;
+
+			float elapsed = Time.unscaledTime - loopRateWindowStartTime;
+			if (elapsed < loopRateWindow) return;
+
+			measuredLoopFrameRate = loopRateWindowFrames / elapsed;
+			loopRateWindowFrames = 0;
+			loopRateWindowStartTime = Time.unscaledTime;
 		}
 
 		// Held buttons and keys, scroll and touch. Any of these can change what is displayed without the hover target

@@ -103,20 +103,31 @@ namespace DLS.Graphics
 				}
 
 				InputFieldState maxFrameRateState = MenuHelper.LabeledInputField("FPS cap", labelCol, pos, entrySize, ID_MaxFrameRate, IsValidFrameRateString, settingFieldSize.x);
-				pos += Vector2.down * (entrySize.y + entrySpacing);
+				pos += Vector2.down * (entrySize.y + entrySpacing * 2);
 
-				string capWarning = mode switch
+				// At most two lines, split at a word boundary: a single line would be wider than the menu
+				(string capWarningLineOne, string capWarningLineTwo) = mode switch
 				{
-					RenderingMode.Uncapped => "The FPS cap is not used while uncapped.",
-					RenderingMode.VSync => "The FPS cap is not used with VSync: frames are limited by your display's refresh rate.",
-					_ => string.Empty
+					RenderingMode.Uncapped => ("The FPS cap is not used while uncapped.", string.Empty),
+					RenderingMode.VSync => ("The FPS cap is not used with VSync.", "Frames limited by your display's refresh rate."),
+					_ => (string.Empty, string.Empty)
 				};
 
-				if (!string.IsNullOrEmpty(capWarning))
-				{
-					UI.DrawText(capWarning, theme.FontRegular, theme.FontSizeRegular, pos + Vector2.right, Anchor.TextCentreLeft, warningCol);
-					pos += Vector2.down * (entrySize.y * 0.65f + entrySpacing);
-				}
+				// The space for the warning is reserved whether or not there is one, so that changing the mode doesn't
+				// change the shape of the menu.
+				const int warningLineCount = 2;
+				float warningLineHeight = entrySize.y * 0.6f;
+				float totalWarningLineHeight = warningLineHeight * warningLineCount + entrySpacing;
+				Vector2 warningPos = pos + Vector2.right;
+
+				if (!string.IsNullOrEmpty(capWarningLineOne))
+					UI.DrawText(capWarningLineOne, theme.FontRegular, theme.FontSizeRegular, warningPos, Anchor.TextCentreLeft, warningCol);
+				if (!string.IsNullOrEmpty(capWarningLineTwo))
+					UI.DrawText(capWarningLineTwo, theme.FontRegular, theme.FontSizeRegular, warningPos + Vector2.down * warningLineHeight, Anchor.TextCentreLeft, warningCol);
+
+				// Report a fixed-size area for the warning, so the menu's bounds don't depend on the text
+				UI.OverridePreviousBounds(Bounds2D.CreateFromTopLeftAndSize(pos, new Vector2(menuWidth, totalWarningLineHeight)));
+				pos += Vector2.down * (totalWarningLineHeight + entrySpacing);
 
 				// Only apply a cap that's fully typed and in range (typing "6" on the way to "60" shouldn't set 6)
 				if (int.TryParse(maxFrameRateState.text, out int maxFrameRate)
