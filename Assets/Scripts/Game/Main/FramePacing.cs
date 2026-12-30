@@ -45,7 +45,7 @@ namespace DLS.Game
 
 		static int visualDirty; // written from the sim thread, consumed on the main thread
 		static float lastActivityTime;
-		static Vector3 previousMousePosition;
+		static Vector3 mousePositionAtLastDrawnFrame;
 		static bool previousMouseIsOverUI;
 
 		// (window, start time, frames, result) for measuring the rate the loop actually runs at
@@ -145,7 +145,7 @@ namespace DLS.Game
 			bool caretBlinked = UI.CaretBlinkPhaseChanged();
 			bool settling = Time.unscaledTime - lastActivityTime < settleDuration;
 			
-			bool mouseMoved = MouseHasMovedThisFrame();
+			bool mouseMoved = MouseMovedSinceLastDrawnFrame();
 			bool renderEveryFrame = shouldSettle || visualStateChanged || hoverTargetChanged || backgroundWork || caretBlinked || settling;
 
 			UpdateMeasuredLoopFrameRate();
@@ -154,6 +154,10 @@ namespace DLS.Game
 			interval = renderEveryFrame ? 1 : interval;
 			if (OnDemandRendering.renderFrameInterval != interval)
 				OnDemandRendering.renderFrameInterval = interval;
+
+			// The frame that gets presented carries the hover state for this pointer position, so it settles to the idle rate
+			if (drewThisFrame)
+				mousePositionAtLastDrawnFrame = Input.mousePosition;
 		}
 
 		// Needed while uncapped, where the loop has no ceiling to take the base frame rate from
@@ -184,13 +188,11 @@ namespace DLS.Game
 			return Input.anyKey || Input.mouseScrollDelta != Vector2.zero || Input.touchCount > 0;
 		}
 
-		static bool MouseHasMovedThisFrame()
-		{
-			Vector3 mousePosition = Input.mousePosition;
-			bool mouseMoved = mousePosition != previousMousePosition;
-			previousMousePosition = mousePosition;
-			return mouseMoved;
-		}
+		// Interaction reads the hover state as it was evaluated on the last drawn frame (InteractionState.MouseIsOverUI
+		// is only written while drawing), so moving the mouse keeps the hover rate until a frame with the current
+		// pointer position has been presented. Otherwise a click landing just after the pointer flicks onto a menu
+		// button would be checked against a stale value and acted on by the world as well as the UI.
+		static bool MouseMovedSinceLastDrawnFrame() => Input.mousePosition != mousePositionAtLastDrawnFrame;
 
 		// Hover state is only known on frames that were drawn: ClearFrame() moves the last drawn target into
 		// ElementUnderMousePrevFrame, and drawing repopulates ElementUnderMouse for this frame.
