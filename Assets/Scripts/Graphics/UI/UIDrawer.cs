@@ -163,6 +163,7 @@ namespace DLS.Graphics
 
 		public static void Reset()
 		{
+			RenderingMenu.Close();
 			SetActiveMenu(MenuType.None);
 			activeMenuOld = MenuType.None;
 			ContextMenu.Reset();
