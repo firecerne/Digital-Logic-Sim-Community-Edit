@@ -44,8 +44,15 @@ namespace DLS.SaveSystem
 
 		public static Project LoadProject(string projectName)
 		{
-			ProjectDescription projectDescription = LoadProjectDescription(projectName);
+			ProjectDescription projectDescription = LoadProjectDescription(projectName, out bool descriptionWasUpgraded);
 			if (projectDescription.TimeSpentSinceCreated == null) projectDescription.TimeSpentSinceCreated = new();
+
+			// The project upgrade only patches the description in memory. Write it back straight away so the changes (and
+			// the version stamp that stops them being re-detected) are persisted without waiting for the player to save.
+			// Only done for the project being opened: listing project descriptions must not rewrite them.
+			if (descriptionWasUpgraded)
+				Saver.SaveProjectDescription(projectDescription);
+
 			ChipLibrary chipLibrary = LoadChipLibrary(projectDescription);
 
 			SimChip.combinationalChipCaches.Clear();
@@ -59,7 +66,9 @@ namespace DLS.SaveSystem
 			return File.Exists(path);
 		}
 
-		public static ProjectDescription LoadProjectDescription(string projectName)
+		public static ProjectDescription LoadProjectDescription(string projectName) => LoadProjectDescription(projectName, out _);
+
+		public static ProjectDescription LoadProjectDescription(string projectName, out bool wasUpgraded)
 		{
 			string path = SavePaths.GetProjectDescriptionPath(projectName);
 			if (!File.Exists(path)) throw new Exception("No project description found at " + path);
@@ -79,7 +88,8 @@ namespace DLS.SaveSystem
 				collection.UpdateDisplayStrings();
 			}
 
-			UpgradeHelper.ApplyVersionChangesToProject(ref desc); // Apply changes necessary to ProjectDesc file for modded game.
+			// Apply changes necessary to ProjectDesc file for modded game (reports whether anything was missing)
+			wasUpgraded = UpgradeHelper.ApplyVersionChangesToProject(ref desc);
 			return desc;
 		}
 

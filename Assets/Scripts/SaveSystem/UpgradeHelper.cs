@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
 using DLS.Game;
@@ -6,6 +7,7 @@ namespace DLS.SaveSystem
 {
 	public static class UpgradeHelper
 	{
+
 		public static void ApplyVersionChanges(ChipDescription[] customChips, ChipDescription[] builtinChips)
 		{
 			Main.Version defaultVersion = new(2, 0, 0);
@@ -39,8 +41,13 @@ namespace DLS.SaveSystem
 			}
 		}
 
-		public static void ApplyVersionChangesToProject(ref ProjectDescription projectDescription)
+		/// <summary>
+		/// Brings an older project description up to date with the current build, adding anything it is missing.
+		/// </summary>
+		/// <returns>True if the description was changed, so the caller can persist it and stamp the new version.</returns>
+		public static bool ApplyVersionChangesToProject(ref ProjectDescription projectDescription)
 		{
+			bool changed = false;
 			Main.Version defaultModdedVersion = new(1, 0, 0);
 			Main.Version moddedVersion_1_1_0 = new(1, 1, 0); // Custom IN and OUTS version
 			Main.Version moddedVersion_1_1_1 = new(1, 1, 1); // New 16 and 32 bit pins
@@ -58,42 +65,47 @@ namespace DLS.SaveSystem
 
 			if (isVersionEarlierThan_1_1_0 | isPinBitCountInvalid)
 			{
-				projectDescription.DLSVersion_LastSavedModdedVersion = Main.DLSVersion_ModdedID.ToString();
 				projectDescription.pinBitCounts = Project.PinBitCounts;
 				projectDescription.SplitMergePairs = Project.SplitMergePairs;
+				changed = true;
 			}
 
 			if (isVersionEarlierThan_1_1_0 | isSplitMergeInvalid)
 			{
-				projectDescription.DLSVersion_LastSavedModdedVersion = Main.DLSVersion_ModdedID.ToString();
 				projectDescription.SplitMergePairs = Project.SplitMergePairs;
+				changed = true;
 			}
 			
 			if (isVersionEarlierThan_1_1_1)
 			{
-				projectDescription.DLSVersion_LastSavedModdedVersion = Main.DLSVersion_ModdedID.ToString();
 				projectDescription.pinBitCounts = projectDescription.pinBitCounts.Union(Project.PinBitCounts).ToList();
 				projectDescription.SplitMergePairs = projectDescription.SplitMergePairs.Union(Project.SplitMergePairs).ToList();
+				changed = true;
 			}
 
 			if (isVersionEarlierThan_1_3_0)
 			{
 				List<ChipCollection> chipCollections = projectDescription.ChipCollections;
 				var chipCollectionToAddTo = chipCollections.FirstOrDefault(collection => collection.Name == "DISPLAY") ??
-				                        chipCollections.FirstOrDefault(collection => collection.Name == "OTHER");
-				string name = ChipTypeHelper.GetName(ChipType.DisplayLED_RGB);
-				if (!chipCollections.Any(collection => collection.Chips.Contains(name)))
-				{
-					chipCollectionToAddTo?.Chips.Add(name);
-				}
-				name = ChipTypeHelper.GetName(ChipType.DisplayLED_RGB_8Bit);
-				if (!chipCollections.Any(collection => collection.Chips.Contains(name)))
-				{
-					chipCollectionToAddTo?.Chips.Add(name);
-				}
+					chipCollections.FirstOrDefault(collection => collection.Name == "OTHER");
+				changed |= addNewBuiltinChip(chipCollections, chipCollectionToAddTo, ChipType.DisplayLED_RGB);
+				changed |= addNewBuiltinChip(chipCollections, chipCollectionToAddTo, ChipType.DisplayLED_RGB_8Bit);
 			}
-			projectDescription.DLSVersion_LastSavedModdedVersion = Main.DLSVersion_ModdedID.ToString();
+
+			return changed;
         }
+
+		// Adds the chip to the collection if it is missing from the project's collections entirely.
+		// Returns whether anything was actually added.
+		static bool addNewBuiltinChip(List<ChipCollection> allChipCollections, ChipCollection chipCollectionToAddTo, ChipType type)
+		{
+			string name = ChipTypeHelper.GetName(type);
+			if (allChipCollections.Any(collection => collection.Chips.Contains(name)))
+				return false;
+
+			chipCollectionToAddTo?.Chips.Add(name);
+			return chipCollectionToAddTo != null;
+		}
 
         static void UpdateChipPre_2_1_5(ChipDescription chipDesc)
 		{
