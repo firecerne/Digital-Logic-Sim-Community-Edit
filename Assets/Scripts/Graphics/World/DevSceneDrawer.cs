@@ -493,6 +493,7 @@ namespace DLS.Graphics
 
 				bounds = DrawDisplay_RGB_LED(posWorld, scaleWorld, col);
 			}
+
 			else if (ChipTypeHelper.IsClickableDisplayType(display.DisplayType))
 			{
 				bounds = DrawClickableDisplay(display, posParent, parentScale, rootChip, sim);
@@ -680,16 +681,16 @@ namespace DLS.Graphics
 			
 			return Bounds2D.CreateFromCentreAndSize(centre, Vector2.one * scale);
 		}
-		
+
 		public static Bounds2D DrawDisplay_RGB_LED(Vector2 centre, float scale, Color col)
 		{
 			Vector2 size = Vector2.one * scale;
 			Draw.Quad(centre, size, Color.black);
-			
+
 			const float pixelSizeT = 0.975f;
 			Vector2 pixelDrawSize = size * pixelSizeT;
 			Draw.Quad(centre, pixelDrawSize, col);
-			
+
 			return Bounds2D.CreateFromCentreAndSize(centre, size);
 		}
 
