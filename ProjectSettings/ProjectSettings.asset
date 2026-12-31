@@ -730,7 +730,7 @@ PlayerSettings:
   scriptingBackend:
     Standalone: 1
   il2cppCompilerConfiguration:
-    Standalone: 2
+    Standalone: 1
   il2cppCodeGeneration:
     Standalone: 0
   il2cppStacktraceInformation: {}
