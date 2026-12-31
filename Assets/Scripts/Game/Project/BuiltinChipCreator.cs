@@ -602,6 +602,27 @@ namespace DLS.Game
 			return CreateBuiltinChipDescription(ChipType.DisplayRGBTouch8BitColor, size, col, inputPins, outputPins, displays, NameDisplayLocation.Hidden);
 		}
 
+		// Builtin chips whose entire face is one square display. displayMargin is how far the display is held in
+		// from the chip edge, which differs between the existing display chips.
+		static ChipDescription CreateDisplay(ChipType type, PinDescription[] inputPins, float displayMargin, PinDescription[] outputPins = null)
+		{
+			float height = SubChipInstance.MinChipHeightForPins(inputPins, null);
+			Vector2 size = new(height, height);
+
+			DisplayDescription[] displays =
+			{
+				new()
+				{
+					Position = Vector2.zero,
+					Scale = height - displayMargin,
+					SubChipID = -1
+				}
+			};
+
+			Color col = GetColor(new(0.1f, 0.1f, 0.1f));
+			return CreateBuiltinChipDescription(type, size, col, inputPins, outputPins, displays, NameDisplayLocation.Hidden, canBeCached: false);
+		}
+
 		static ChipDescription CreateDisplayDot()
 		{
 			PinDescription[] inputPins =
@@ -619,25 +640,7 @@ namespace DLS.Game
 				CreatePinDescription("PIXEL OUT", 6)
 			};
 
-			float height = SubChipInstance.MinChipHeightForPins(inputPins, null);
-			float width = height;
-			float displayWidth = height - GridSize * 2;
-
-			Color col = GetColor(new(0.1f, 0.1f, 0.1f));
-			Vector2 size = new(width, height);
-
-
-			DisplayDescription[] displays =
-			{
-				new()
-				{
-					Position = Vector2.zero,
-					Scale = displayWidth,
-					SubChipID = -1
-				}
-			};
-
-			return CreateBuiltinChipDescription(ChipType.DisplayDot, size, col, inputPins, outputPins, displays, NameDisplayLocation.Hidden, canBeCached: false);
+			return CreateDisplay(ChipType.DisplayDot, inputPins, GridSize * 2, outputPins);
 		}
 
 		static Vector2 BusChipSize(PinBitCount bitCount)
@@ -671,25 +674,7 @@ namespace DLS.Game
 				CreatePinDescription("IN", 0)
 			};
 
-			float height = SubChipInstance.MinChipHeightForPins(inputPins, null);
-			float width = height;
-			float displayWidth = height - GridSize * 0.5f;
-
-			Color col = GetColor(new(0.1f, 0.1f, 0.1f));
-			Vector2 size = new(width, height);
-
-
-			DisplayDescription[] displays =
-			{
-				new()
-				{
-					Position = Vector2.zero,
-					Scale = displayWidth,
-					SubChipID = -1
-				}
-			};
-
-			return CreateBuiltinChipDescription(ChipType.DisplayLED, size, col, inputPins, null, displays, NameDisplayLocation.Hidden, canBeCached: false);
+			return CreateDisplay(ChipType.DisplayLED, inputPins, GridSize * 0.5f);
 		}
 
 		static ChipDescription CreateDisplay_RGB_LED()
@@ -701,24 +686,7 @@ namespace DLS.Game
 				CreatePinDescription("B", 2)
 			};
 
-			float height = SubChipInstance.MinChipHeightForPins(inputPins, null);
-			float width = height;
-			float displayWidth = height - GridSize;
-
-			Color col = GetColor(new(0.1f, 0.1f, 0.1f));
-			Vector2 size = new(width, height);
-
-			DisplayDescription[] displays =
-			{
-				new()
-				{
-					Position = Vector2.zero,
-					Scale = displayWidth,
-					SubChipID = -1
-				}
-			};
-
-			return CreateBuiltinChipDescription(ChipType.DisplayLED_RGB, size, col, inputPins, null, displays, NameDisplayLocation.Hidden, canBeCached: false);
+			return CreateDisplay(ChipType.DisplayLED_RGB, inputPins, GridSize);
 		}
 
 		static ChipDescription CreateDisplay_RGB_LED_8BIT()
@@ -730,24 +698,7 @@ namespace DLS.Game
 				CreatePinDescription("B", 2, PinBitCount.Bit8)
 			};
 
-			float height = SubChipInstance.MinChipHeightForPins(inputPins, null);
-			float width = height;
-			float displayWidth = height - GridSize;
-
-			Color col = GetColor(new(0.1f, 0.1f, 0.1f));
-			Vector2 size = new(width, height);
-
-			DisplayDescription[] displays =
-			{
-				new()
-				{
-					Position = Vector2.zero,
-					Scale = displayWidth,
-					SubChipID = -1
-				}
-			};
-
-			return CreateBuiltinChipDescription(ChipType.DisplayLED_RGB_8Bit, size, col, inputPins, null, displays, NameDisplayLocation.Hidden, canBeCached: false);
+			return CreateDisplay(ChipType.DisplayLED_RGB_8Bit, inputPins, GridSize);
 		}
 
 
