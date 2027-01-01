@@ -116,6 +116,19 @@ namespace DLS.Simulation
             A.CopyTo(wordsA, 0);
             B.CopyTo(wordsB, 0);
 
+            // The bits past Length aren't part of the value, and whether the runtime keeps them clear is an implementation
+            // detail (clean on .NET 10, not guaranteed for the Mono class library Unity ships). Mask them off rather than
+            // relying on that, so logically equal arrays can't compare unequal.
+            // FIXME: The UI rewrite branch will target .NET 10, this will become dead code after we drop Unity, remove it then.
+            int bitsInLastWord = A.Length % 32;
+
+            if (bitsInLastWord != 0)
+            {
+                int mask = (int)((1u << bitsInLastWord) - 1);
+                wordsA[wordCount - 1] &= mask;
+                wordsB[wordCount - 1] &= mask;
+            }
+
             return wordsA.AsSpan().SequenceEqual(wordsB);
         }
 

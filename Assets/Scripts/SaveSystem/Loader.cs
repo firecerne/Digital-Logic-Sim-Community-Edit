@@ -47,9 +47,9 @@ namespace DLS.SaveSystem
 			ProjectDescription projectDescription = LoadProjectDescription(projectName, out bool descriptionWasUpgraded);
 			if (projectDescription.TimeSpentSinceCreated == null) projectDescription.TimeSpentSinceCreated = new();
 
-			// The project upgrade only patches the description in memory. Write it back straight away so the changes (and
-			// the version stamp that stops them being re-detected) are persisted without waiting for the player to save.
-			// Only done for the project being opened: listing project descriptions must not rewrite them.
+			// The project upgrade only patches the description in memory. Write it back straight away so the changes are
+			// persisted without waiting for the player to save. Only done for the project being opened: listing project
+			// descriptions must not rewrite them.
 			if (descriptionWasUpgraded)
 				Saver.SaveProjectDescription(projectDescription);
 

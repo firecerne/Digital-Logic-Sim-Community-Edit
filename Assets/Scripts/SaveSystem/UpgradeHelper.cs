@@ -86,8 +86,8 @@ namespace DLS.SaveSystem
 			if (isVersionEarlierThan_1_3_0)
 			{
 				List<ChipCollection> chipCollections = projectDescription.ChipCollections;
-				var chipCollectionToAddTo = chipCollections.FirstOrDefault(collection => collection.Name == "DISPLAY") ??
-					chipCollections.FirstOrDefault(collection => collection.Name == "OTHER");
+				var chipCollectionToAddTo = chipCollections.FirstOrDefault(collection => ChipDescription.NameMatch(collection.Name, "DISPLAY")) ??
+					chipCollections.FirstOrDefault(collection => ChipDescription.NameMatch(collection.Name, "OTHER"));
 				changed |= addNewBuiltinChip(chipCollections, chipCollectionToAddTo, ChipType.DisplayLED_RGB);
 				changed |= addNewBuiltinChip(chipCollections, chipCollectionToAddTo, ChipType.DisplayLED_RGB_8Bit);
 			}
