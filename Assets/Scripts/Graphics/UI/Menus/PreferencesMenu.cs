@@ -51,7 +51,6 @@ namespace DLS.Graphics
 			"Active",
 			"Paused"
 		};
-
 		static readonly string[] PinIndicators =
         {
             "Off",
@@ -83,6 +82,7 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_AutoStarNewChips = new("PREFS_AutoStarNewChips");
 
 		static readonly string autoStarNewChipsLabel = "Star saved chips";
+
         static readonly string showGridLabel = "Show grid" + CreateShortcutString("Ctrl+G");
 		static readonly string simStatusLabel = "Sim Status" + CreateShortcutString("Ctrl+Space");
 		static readonly Func<string, bool> integerInputValidator = ValidateIntegerInput;
@@ -97,13 +97,16 @@ namespace DLS.Graphics
 
 		public static void DrawMenu(Project project)
 		{
+			//HandleKeyboardShortcuts();
+
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
 			MenuHelper.DrawBackgroundOverlay();
 			Draw.ID panelID = UI.ReservePanel();
 			UpdateSimSpeedString(project, false);
 
 			const int inputTextPad = 1;
-			const float headerSpacing = 1.5f;
+			// Kept tight: the menu is four sections tall and has to clear the bottom bar on a 16:9 canvas.
+			const float headerSpacing = 1f;
 			Color labelCol = Color.white;
 			Color headerCol = new(0.46f, 1, 0.54f);
 			Vector2 topLeft = UI.Centre + new Vector2(-menuWidth / 2, verticalOffset);
@@ -121,11 +124,10 @@ namespace DLS.Graphics
 				int chipPinNamesMode = DrawNextWheel("Show chip pin names", PinDisplayOptions, ID_ChipPinNames);
 				int gridDisplayMode = DrawNextWheel(showGridLabel, GridDisplayOptions, ID_GridDisplay);
 				int pinIndicatorsMode = DrawNextWheel("Show Pin indicators",PinIndicators, ID_PinIndicators);
-				
                 DrawHeader("EDITING:");
 				int snappingMode = DrawNextWheel("Snap to grid", SnappingOptions, ID_Snapping);
 				int straightWireMode = DrawNextWheel("Straight wires", StraightWireOptions, ID_StraightWires);
-				
+
 				DrawHeader("SAVING:");
 				bool autoStarNewChips = MenuHelper.LabeledOptionsWheel(autoStarNewChipsLabel, labelCol, labelPosCurr,
 					entrySize, ID_AutoStarNewChips,
@@ -248,7 +250,7 @@ namespace DLS.Graphics
 			UI.GetWheelSelectorState(ID_StraightWires).index = projDesc.Prefs_StraightWires;
 			UI.GetWheelSelectorState(ID_SimStatus).index = projDesc.Prefs_SimPaused ? 1 : 0;
 			UI.GetWheelSelectorState(ID_PinIndicators).index = projDesc.Perfs_PinIndicators;
-			UI.GetWheelSelectorState(ID_AutoStarNewChips).index = projDesc.Prefs_AddNewChipToStarredItems ? 1 : 0;
+			UI.GetWheelSelectorState(ID_AutoStarNewChips).index = projDesc.Prefs_AddNewChipToStarredItems != false ? 1 : 0;
             // -- Input fields
             UI.GetInputFieldState(ID_SimFrequencyField).SetText(projDesc.Prefs_SimTargetStepsPerSecond + "", false);
 			UI.GetInputFieldState(ID_ClockSpeedInput).SetText(projDesc.Prefs_SimStepsPerClockTick + "", false);

@@ -215,7 +215,7 @@ namespace DLS.Game
 				if (isNewChip)
 				{
 					// Only add chip to starred items when user wants to.
-					if (description.Prefs_AddNewChipToStarredItems)
+					if (description.Prefs_AddNewChipToStarredItems != false)
 					{
 						SetStarred(saveChipDescription.Name, true, false, false);
 					}
