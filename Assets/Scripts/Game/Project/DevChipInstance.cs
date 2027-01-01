@@ -439,7 +439,11 @@ namespace DLS.Game
 						// Pin state changed on screen, so draw the next frame
 						if (devPin.Pin.State.Differs(simPin.State))
 							FramePacing.MarkVisualDirty();
-						devPin.Pin.State = simPin.State;
+
+						// Copied, not referenced: above 32 bits the state is a pair of arrays, and tracking changes requires this
+						// copy to stay independent of the sim's (the sim always allocates a new array, so a reference would go stale
+						// here and a change would then compare equal against itself).
+						devPin.Pin.State.CopyFrom(simPin.State);
 
 						if (devPin.IsInputPin || simPin.latestSourceID == -1) continue;
 
@@ -458,7 +462,8 @@ namespace DLS.Game
 							SimPin simPin = simChip.GetSimPinFromAddress(subChipOutputPin.Address);
 							if (subChipOutputPin.State.Differs(simPin.State))
 								FramePacing.MarkVisualDirty();
-							subChipOutputPin.State = simPin.State;
+
+							subChipOutputPin.State.CopyFrom(simPin.State);
 
 							// If is bus, copy colour from the input source
 							if (ChipTypeHelper.IsBusOriginType(subChip.ChipType))
