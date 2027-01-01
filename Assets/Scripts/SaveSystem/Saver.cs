@@ -10,13 +10,13 @@ namespace DLS.SaveSystem
 		public static void SaveAppSettings(AppSettings settings)
 		{
 			string data = Serializer.SerializeAppSettings(settings);
-			WriteToFile(data, SavePaths.AppSettingsPath);
+			SaveUtils.WriteAllTextAtomic(SavePaths.AppSettingsPath, data);
 		}
 
 		public static void SaveShortcutSettings(ShortcutSettings shortcutSettings)
 		{
 			string data = Serializer.SerializeShortcutSettings(shortcutSettings);
-			WriteToFile(data,SavePaths.ShortcutSettingsPath);
+			SaveUtils.WriteAllTextAtomic(SavePaths.ShortcutSettingsPath, data);
 		}
 
 		public static void SaveProjectDescription(ProjectDescription projectDescription)
@@ -27,7 +27,7 @@ namespace DLS.SaveSystem
 			projectDescription.DLSVersion_LastSavedModdedVersion = Main.DLSVersion_ModdedID.ToString();
 
 			string data = Serializer.SerializeProjectDescription(projectDescription);
-			WriteToFile(data, SavePaths.GetProjectDescriptionPath(projectDescription.ProjectName));
+			SaveUtils.WriteAllTextAtomic(SavePaths.GetProjectDescriptionPath(projectDescription.ProjectName), data);
 		}
 
 		public static void RenameProject(string nameOld, string nameNew)
@@ -49,7 +49,7 @@ namespace DLS.SaveSystem
 		public static void SaveChip(ChipDescription chipDescription, string projectName)
 		{
 			string serializedDescription = CreateSerializedChipDescription(chipDescription);
-			WriteToFile(serializedDescription, GetChipFilePath(chipDescription.Name, projectName));
+			SaveUtils.WriteAllTextAtomic(GetChipFilePath(chipDescription.Name, projectName), serializedDescription);
 		}
 
 
@@ -101,13 +101,6 @@ namespace DLS.SaveSystem
 			string jsonA = CreateSerializedChipDescription(lastSaved);
 			string jsonB = CreateSerializedChipDescription(current);
 			return !UnsavedChangeDetector.IsEquivalentJson(jsonA, jsonB);
-		}
-
-		static void WriteToFile(string data, string path)
-		{
-			Directory.CreateDirectory(Path.GetDirectoryName(path));
-			using StreamWriter writer = new(path);
-			writer.Write(data);
 		}
 
 		static string GetChipFilePath(string chipName, string projectName)

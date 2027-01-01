@@ -106,6 +106,37 @@ namespace DLS.SaveSystem
 			return uniquePath;
 		}
 
+		// Writes the file via a temporary neighbour and then renames it into place. A write that is interrupted (crash, kill,
+		// power loss) therefore leaves the previous contents intact rather than a truncated file, which for the project
+		// description would mean an unloadable project. The rename is atomic on all platforms we ship.
+		public static void WriteAllTextAtomic(string path, string contents)
+		{
+			string directory = Path.GetDirectoryName(path);
+			if (!string.IsNullOrEmpty(directory))
+				Directory.CreateDirectory(directory);
+
+			string tempPath = path + ".tmp";
+
+			try
+			{
+				File.WriteAllText(tempPath, contents);
+
+				// Both branches replace the target atomically: Replace swaps in place, Move is only used when there is nothing
+				// to preserve. (The three-argument File.Move overload isn't in the .NET Standard 2.1 surface Unity targets.)
+				if (File.Exists(path))
+					File.Replace(tempPath, path, null);
+				else
+					File.Move(tempPath, path);
+			}
+			catch
+			{
+				// Don't leave the half-written temp file behind for the next attempt to trip over.
+				if (File.Exists(tempPath))
+					File.Delete(tempPath);
+				throw;
+			}
+		}
+
 		// Thanks to https://learn.microsoft.com/en-us/dotnet/standard/io/how-to-copy-directories
 		public static void CopyDirectory(string sourceDir, string destinationDir, bool recursive)
 		{
