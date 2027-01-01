@@ -16,7 +16,7 @@ namespace DLS.Game
 
 		// Copy of the sim state this display was last drawn from (see StateDiffers)
 		uint[] statePrev;
-		bool[] inputBitsPrev;
+		PinStateValue[] inputStatesPrev;
 
 		// Position/scale within the chip. Change-detecting so that moving or resizing a display always triggers a redraw.
 		public Vector2 Position
@@ -96,15 +96,16 @@ namespace DLS.Game
 			return true;
 		}
 
-		// A display draws from its chip's input pins. Only the first bit of each is used (segments, on/off), but the
-		// count is whatever the display's chip has, so nothing here needs revisiting if a display gains more inputs.
+		// A display draws from its chip's input pins: segments and on/off state use the first bit of a pin, the 8-bit
+		// RGB LED uses a whole byte, so the full value of each input pin is compared. The count is whatever the
+		// display's chip has, so nothing here needs revisiting if a display gains more inputs.
 		bool InputPinsAreEqual(SimPin[] inputPins)
 		{
-			if (inputBitsPrev == null || inputBitsPrev.Length != inputPins.Length) return false;
+			if (inputStatesPrev == null || inputStatesPrev.Length != inputPins.Length) return false;
 
 			for (int i = 0; i < inputPins.Length; i++)
 			{
-				if (inputBitsPrev[i] != inputPins[i].FirstBitHigh) return false;
+				if (inputStatesPrev[i].Differs(inputPins[i].State)) return false;
 			}
 
 			return true;
@@ -114,17 +115,18 @@ namespace DLS.Game
 		{
 			if (inputPins == null)
 			{
-				inputBitsPrev = null;
+				inputStatesPrev = null;
 				statePrev = null;
 				return;
 			}
 
-			if (inputBitsPrev == null || inputBitsPrev.Length != inputPins.Length)
-				inputBitsPrev = new bool[inputPins.Length];
+			if (inputStatesPrev == null || inputStatesPrev.Length != inputPins.Length)
+				inputStatesPrev = new PinStateValue[inputPins.Length];
 
+			// Copied, not referenced: the >32-bit representation is an array that the sim may hand out by reference
 			for (int i = 0; i < inputPins.Length; i++)
 			{
-				inputBitsPrev[i] = inputPins[i].FirstBitHigh;
+				inputStatesPrev[i].CopyFrom(inputPins[i].State);
 			}
 
 			if (state == null)

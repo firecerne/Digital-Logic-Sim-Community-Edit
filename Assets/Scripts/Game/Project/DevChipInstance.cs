@@ -423,26 +423,6 @@ namespace DLS.Game
 			return false;
 		}
 
-		// Compares two pin states, including the >32-bit representation. Used to tell the renderer whether anything on
-		// screen actually changed (so idle frames can be skipped).
-		static bool PinStateDiffers(PinStateValue stateOld, PinStateValue stateNew)
-		{
-			if (stateOld.BigValues != null || stateNew.BigValues != null)
-			{
-				if (stateOld.BigValues == null || stateNew.BigValues == null) return true;
-				if (stateOld.BigValues.Length != stateNew.BigValues.Length) return true;
-
-				for (int i = 0; i < stateOld.BigValues.Length; i++)
-				{
-					if (stateOld.BigValues[i] != stateNew.BigValues[i]) return true;
-				}
-
-				return false;
-			}
-
-			return stateOld.a != stateNew.a || stateOld.b.Data != stateNew.b.Data;
-		}
-
 		// Update the currently viewed chip from the state of the corresponding simChip.
 		// Optionally don't set input pins since player controls these (at least when editing a chip, rather than viewing it)
 		public void UpdateStateFromSim(SimChip simChip, bool updateInputPins)
@@ -456,7 +436,8 @@ namespace DLS.Game
 						if (devPin.IsInputPin && !updateInputPins) continue;
 
 						SimPin simPin = simChip.GetSimPinFromAddress(devPin.Pin.Address);
-						if (PinStateDiffers(devPin.Pin.State, simPin.State))
+						// Pin state changed on screen, so draw the next frame
+						if (devPin.Pin.State.Differs(simPin.State))
 							FramePacing.MarkVisualDirty();
 						devPin.Pin.State = simPin.State;
 
@@ -475,7 +456,7 @@ namespace DLS.Game
 						foreach (PinInstance subChipOutputPin in subChip.OutputPins)
 						{
 							SimPin simPin = simChip.GetSimPinFromAddress(subChipOutputPin.Address);
-							if (PinStateDiffers(subChipOutputPin.State, simPin.State))
+							if (subChipOutputPin.State.Differs(simPin.State))
 								FramePacing.MarkVisualDirty();
 							subChipOutputPin.State = simPin.State;
 

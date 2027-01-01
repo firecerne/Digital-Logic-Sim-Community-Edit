@@ -103,6 +103,22 @@ namespace DLS.Simulation
             return temp;
         }
 
+        // Compares bit arrays by value: BitArray.Equals is plain reference equality, and reading bit by bit is slow.
+        // Packs both into 32-bit words (the format BitArray stores internally) and compares those instead.
+        public static bool ValuesEqual(BitArray A, BitArray B)
+        {
+            if (ReferenceEquals(A, B)) return true;
+            if (A.Length != B.Length) return false;
+
+            int wordCount = (A.Length + 31) / 32;
+            int[] wordsA = new int[wordCount];
+            int[] wordsB = new int[wordCount];
+            A.CopyTo(wordsA, 0);
+            B.CopyTo(wordsB, 0);
+
+            return wordsA.AsSpan().SequenceEqual(wordsB);
+        }
+
         public static BitArray TrueBitArray(int length)
         {
             BitArray array = new BitArray(length);

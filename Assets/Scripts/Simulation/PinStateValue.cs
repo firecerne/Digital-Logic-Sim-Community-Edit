@@ -99,6 +99,20 @@ namespace DLS.Simulation
 
             return BigValues.Get(0);
         }
+
+        // Compares the whole value: bit states and tristates, in whichever representation the size uses.
+        public bool Differs(PinStateValue other)
+        {
+            if (size != other.size) return true;
+
+            if (size <= 32)
+            {
+                return a != other.a || b.Data != other.b.Data;
+            }
+
+            return !BitArrayHelper.ValuesEqual(BigValues, other.BigValues)
+                || !BitArrayHelper.ValuesEqual(BigTristates, other.BigTristates);
+        }
         public void ToggleBit(int index)
         {
             if (size == 1) { SmallToggle(); }
@@ -326,7 +340,7 @@ namespace DLS.Simulation
                 BitArrayHelper.NonMutativeAND(OR.a, OR.b));
 
             BitArray tristatesNew = AND.b;
-            set = !bitsNew.Equals(BigValues) && !tristatesNew.Equals(BigTristates);
+            set = !BitArrayHelper.ValuesEqual(bitsNew, BigValues) || !BitArrayHelper.ValuesEqual(tristatesNew, BigTristates);
 
             BigValues = bitsNew;
             BigTristates = tristatesNew;
