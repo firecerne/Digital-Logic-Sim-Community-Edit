@@ -33,11 +33,12 @@ namespace DLS.Description
 		public int Prefs_SimTargetStepsPerSecond;
 		public int Prefs_SimStepsPerClockTick;
 		public int Perfs_PinIndicators;
-		public bool Prefs_AddNewChipToStarredItems;
+		// Null (saves written before the setting existed) is treated as on, and resolved to a real value on load.
+		public bool? Prefs_AddNewChipToStarredItems;
 
 		// Stats
 		public ulong StepsRanSinceCreated;
-		public CustomStopwatch TimeSpentSinceCreated;
+		public CustomStopwatch /* We should ask Stack Overflow why we cannot access this class from outside its namespace */ TimeSpentSinceCreated;
 
 		// List of all player-created chips (in order of creation -- oldest first)
 		public string[] AllCustomChipNames;
@@ -173,6 +174,7 @@ namespace DLS.Description
             result.Add(SplitMergeNames()[indexNext]);
             return result;
         }
+
     }
 
 

@@ -7,6 +7,7 @@ namespace DLS.SaveSystem
 {
 	public static class UpgradeHelper
 	{
+
 		public static void ApplyVersionChanges(ChipDescription[] customChips, ChipDescription[] builtinChips)
 		{
 			Main.Version defaultVersion = new(2, 0, 0);
@@ -90,11 +91,14 @@ namespace DLS.SaveSystem
 				changed |= addNewBuiltinChip(chipCollections, chipCollectionToAddTo, ChipType.DisplayLED_RGB);
 				changed |= addNewBuiltinChip(chipCollections, chipCollectionToAddTo, ChipType.DisplayLED_RGB_8Bit);
 
-				// Conserve original behavior (i.e. add new chips automatically to list of starred chips.)
-				projectDescription.Prefs_AddNewChipToStarredItems = true;
-				projectDescription.DLSVersion_LastSavedModdedVersion = moddedVersion_1_3_0.ToString();
+				// Conserve the original behaviour (new chips were always starred) for projects that predate the setting.
+				// Only a missing value is migrated: an explicit off is the player's choice and must survive later loads.
+				if (projectDescription.Prefs_AddNewChipToStarredItems == null)
+				{
+					projectDescription.Prefs_AddNewChipToStarredItems = true;
+					changed = true;
+				}
 			}
-			projectDescription.DLSVersion_LastSavedModdedVersion = Main.DLSVersion_ModdedID.ToString();
 
 			return changed;
         }
