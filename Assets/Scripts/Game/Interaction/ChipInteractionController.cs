@@ -241,7 +241,10 @@ namespace DLS.Game
 
 		private void EditElement()
 		{
-			if (!CanInteract) return;
+			// Not while a wire is being placed: a wire the new one crosses would otherwise be edited while it is still being drawn
+			if (!CanInteract || IsCreatingWire) return;
+
+			UIDrawer.MenuType menuBefore = UIDrawer.ActiveMenu;
 			var elementUnderMouse = InteractionState.ElementUnderMouse;
 			switch (elementUnderMouse)
 			{
@@ -264,6 +267,7 @@ namespace DLS.Game
 							UIDrawer.SetActiveMenu(UIDrawer.MenuType.RebindKeyChip);
 							break;
 						case ChipType.Rom_256x16:
+						case ChipType.EEPROM_256x16:
 							RomEditMenu.SetTargetChip(subChipInstance);
 							UIDrawer.SetActiveMenu(UIDrawer.MenuType.RomEdit);
 							break;
@@ -287,6 +291,10 @@ namespace DLS.Game
 				
 				// Simply ignore pressed hotkey in other cases.
 			}
+
+			// The key that opened the menu must not also be typed into it, or picked as a new key binding
+			if (UIDrawer.ActiveMenu != menuBefore)
+				InputHelper.ConsumeMenuOpeningKeystroke();
 		}
 
 		void HandleMouseInput()

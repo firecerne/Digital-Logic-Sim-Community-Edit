@@ -15,6 +15,8 @@ namespace DLS.SaveSystem
 
 		public static void SaveShortcutSettings(ShortcutSettings shortcutSettings)
 		{
+			shortcutSettings.LastSavedModdedVersion = Main.DLSVersion_ModdedID.ToString();
+
 			string data = Serializer.SerializeShortcutSettings(shortcutSettings);
 			SaveUtils.WriteAllTextAtomic(SavePaths.ShortcutSettingsPath, data);
 		}

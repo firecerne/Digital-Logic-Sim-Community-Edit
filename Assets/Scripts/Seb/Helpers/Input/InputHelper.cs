@@ -35,6 +35,9 @@ namespace Seb.Helpers
 		{
 			get
 			{
+				// A text field menu that opened this frame must not receive the keypress that opened it
+				if (swallowedTextInputFrame == Time.frameCount) return string.Empty;
+
 				string inputThisFrame = InputSource.InputString;
 				if (!latchedScopeActive || latchedInputString.Length == 0) return inputThisFrame;
 
@@ -49,6 +52,14 @@ namespace Seb.Helpers
 		public static bool AnyKeyOrMouseHeldThisFrame => InputSource.AnyKeyOrMouseHeldThisFrame;
 		public static Vector2 MouseScrollDelta => InputSource.MouseScrollDelta;
 		public static bool LockMode = false; // So we can lock the game in place for good wiring testing (users)
+
+		// Called when a keystroke opens a menu: that keystroke must not also be treated as input by the menu (typed into a
+		// text field, picked as a key binding, or replayed from a frame that was skipped).
+		public static void ConsumeMenuOpeningKeystroke()
+		{
+			swallowedTextInputFrame = Time.frameCount;
+			ClearLatchedEdges();
+		}
 
 		// Allows me to rename these keys to be more readable versions
 		public static readonly Dictionary<string, string> KeysRenameMap = new Dictionary<string, string>
@@ -288,6 +299,7 @@ namespace Seb.Helpers
 		static readonly bool[] latchedMouseUp = new bool[allMouseButtons.Length];
 		static readonly HashSet<KeyCode> latchedKeysDown = new();
 		static readonly StringBuilder latchedInputString = new();
+		static int swallowedTextInputFrame = -1;
 		static readonly KeyCode[] allKeyCodes = Enum.GetValues(typeof(KeyCode)) as KeyCode[];
 		static bool latchedAnyKeyDown;
 
