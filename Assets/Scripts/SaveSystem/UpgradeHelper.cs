@@ -7,6 +7,7 @@ namespace DLS.SaveSystem
 {
 	public static class UpgradeHelper
 	{
+
 		public static void ApplyVersionChanges(ChipDescription[] customChips, ChipDescription[] builtinChips)
 		{
 			Main.Version defaultVersion = new(2, 0, 0);
@@ -169,25 +170,13 @@ namespace DLS.SaveSystem
 
 		public static void ApplyVersionChangesToShortcuts(ref ShortcutSettings shortcutSettings)
 		{
-			Main.Version defaultModdedVersion = new(1, 2, 1);
-			Main.Version moddedVersion_1_3_0 = new(1, 3, 0); // Edit elements hotkey
-
-			if (!Main.Version.TryParse(shortcutSettings.LastSavedModdedVersion, out Main.Version moddedVersion))
+			// A shortcut that isn't stored at all means the settings were written before it existed. This is keyed on presence
+			// rather than on the stored version, so it can run on every load without ever overwriting a rebind (the version
+			// stamp is written by the save itself and trails the migration version until the next release).
+			if (shortcutSettings.EditElementShortcutTriggered == null)
 			{
-				moddedVersion = defaultModdedVersion;
+				shortcutSettings.EditElementShortcutTriggered = ShortcutSettings.Default().EditElementShortcutTriggered;
 			}
-			
-			if (moddedVersion.ToInt() < moddedVersion_1_3_0.ToInt())
-			{
-				UpdateShortcutSettingsPreModded_1_3_0(ref shortcutSettings);
-				shortcutSettings.LastSavedModdedVersion = moddedVersion_1_3_0.ToString();
-			}
-		}
-
-		private static void UpdateShortcutSettingsPreModded_1_3_0(ref ShortcutSettings shortcutSettings)
-		{
-			var defaults = ShortcutSettings.Default();
-			shortcutSettings.EditElementShortcutTriggered = defaults.EditElementShortcutTriggered;
 		}
 	}
 }

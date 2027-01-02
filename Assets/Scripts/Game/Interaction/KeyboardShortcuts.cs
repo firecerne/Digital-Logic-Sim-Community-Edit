@@ -106,31 +106,32 @@ namespace DLS.Game
 				return;
 			}
 
-			LoadComplexShortcut(out shortcutFunction, shortcut);
+			LoadComplexShortcut(out shortcutFunction, shortcut, inputState);
+		}
+
+		static bool KeyTriggered(KeyCode keyCode, InputState inputState)
+		{
+			return inputState switch
+			{
+				InputState.Down => InputHelper.IsKeyDownThisFrame(keyCode),
+				InputState.Held => InputHelper.IsKeyHeld(keyCode),
+				InputState.Up => InputHelper.IsKeyUpThisFrame(keyCode),
+				_ => throw new ArgumentOutOfRangeException(nameof(inputState), inputState, "Loading shortcut triggered in this state is not implemented.")
+			};
 		}
 
 		static void LoadSimpleShortcut(out Func<bool> shortcutFunction, Shortcut shortcut, InputState inputState)
 		{
-			shortcutFunction = () =>
-			{
-				bool triggered = inputState switch
-				{
-					InputState.Down => InputHelper.IsKeyDownThisFrame(shortcut.KeyCode),
-					InputState.Held => InputHelper.IsKeyHeld(shortcut.KeyCode),
-					InputState.Up => InputHelper.IsKeyUpThisFrame(shortcut.KeyCode),
-					_ => throw new ArgumentOutOfRangeException(nameof(inputState), inputState, "Loading shortcut triggered in this state is not implemented.")
-				};
-				return GetFuncFromShortcutModifier(shortcut.Modifier)() && triggered;
-			};
+			shortcutFunction = () => GetFuncFromShortcutModifier(shortcut.Modifier)() && KeyTriggered(shortcut.KeyCode, inputState);
 		}
 
-		static void LoadComplexShortcut(out Func<bool> shortcutFunction, Shortcut shortcut)
+		static void LoadComplexShortcut(out Func<bool> shortcutFunction, Shortcut shortcut, InputState inputState)
 		{
 			Func<bool> modifier = GetFuncFromShortcutModifier(shortcut.Modifier);
 			Func<bool> alternativeModifier = GetFuncFromShortcutModifier(shortcut.AlternativeModifier, false);
 			Func<bool> forbiddenModifier = GetFuncFromShortcutModifier(shortcut.ForbiddenModifier, false);
-			Func<bool> keys = () => InputHelper.IsKeyDownThisFrame(shortcut.KeyCode) ||
-			(shortcut.AlternativeKeyCode == KeyCode.None ? false : InputHelper.IsKeyDownThisFrame(shortcut.AlternativeKeyCode));
+			Func<bool> keys = () => KeyTriggered(shortcut.KeyCode, inputState)
+				|| (shortcut.AlternativeKeyCode != KeyCode.None && KeyTriggered(shortcut.AlternativeKeyCode, inputState));
 
 			shortcutFunction = () => (modifier() || alternativeModifier()) && !forbiddenModifier() && keys();
 		}
