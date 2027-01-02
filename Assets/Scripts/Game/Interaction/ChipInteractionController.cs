@@ -245,6 +245,7 @@ namespace DLS.Game
 			if (!CanInteract || IsCreatingWire) return;
 
 			UIDrawer.MenuType menuBefore = UIDrawer.ActiveMenu;
+			bool wireEditToggled = false;
 			var elementUnderMouse = InteractionState.ElementUnderMouse;
 			switch (elementUnderMouse)
 			{
@@ -287,13 +288,21 @@ namespace DLS.Game
 					break;
 				case WireInstance wireInstance:
 					Project.ActiveProject.controller.EnterWireEditMode(wireInstance);
+					wireEditToggled = true;
 					break;
 				
 				// Simply ignore pressed hotkey in other cases.
 			}
 
+			bool menuOpened = UIDrawer.ActiveMenu != menuBefore;
+			if (!menuOpened && !wireEditToggled) return;
+
+			// Editing acts on the element that was just opened, so any selection has to go: otherwise Delete removes the
+			// selected chip instead of the wire bend (or the element) that was entered.
+			ClearSelection();
+
 			// The key that opened the menu must not also be typed into it, or picked as a new key binding
-			if (UIDrawer.ActiveMenu != menuBefore)
+			if (menuOpened)
 				InputHelper.ConsumeMenuOpeningKeystroke();
 		}
 
